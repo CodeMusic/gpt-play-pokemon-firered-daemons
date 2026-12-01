@@ -334,6 +334,11 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   The Reading Room's **ATTENDANT** wishes she could read one book the room has never held -- the GUIDE. Bring it to
   her once you have it.
 * **The GUIDE** (*The Programmer's Guide to the Human Mind*) sits on a bookshelf on **ONE ISLAND**. Read it.
+* **The islands speak in pictures.** On ONE ISLAND people's lines are written in small pictures, not letters (names
+  stay letters). Your text shows each picture as its name in brackets, e.g. `[ME] [SUN] [ARROW_LEFT]`: read them as a
+  sentence of pictures, not as an error. At each island grove's fir a line is carved in the mirror alphabet.
+* **THE SHADOW BOOK** (*THE SPELL LEFT RUNNING*) lies in a ball on DAEMON TOWER's top floor, where INIT knelt, once he
+  has gone home. Take it and read it from the POOL; it is a book, not a quest.
 * **UNDERSTANDINGS.** A DRIVER is handed to you; an UNDERSTANDING is **arrived at** -- by reading, by seeing something
   from where someone else stands, by noticing what a place is really saying. **You cannot grind one or buy one.**
   The game never counts them and never announces a number, but some places change once you hold one: a cave you
@@ -512,16 +517,19 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
     not guess at random for long -- go back and listen again, or read the SONGBOOK. Once you know a song, its next
     notes appear faintly on the staff as you begin it. Never required.
   * **Every daemon has a song of its own**, and learns it as it gains experience: a note it has not learned yet
-    flickers toward its pitch over a hiss. Hear it from the INDEX (START on a page: SONG) or the party menu (SING).
+    sounds as a slightly out-of-tune chord that closes into the true note as it is learned. Hear it from the INDEX (START on a page: SONG) or the party menu (SING).
     **A daemon's colours come in with its song**: one that has learned little of it looks grey -- that is not
     illness, damage or a bug, and no CHECKPOINT changes it; the colours tied to each note arrive as that note is
     learned and never go grey again. Before it evolves, a daemon sings its whole part.
   * **The wish to sing.** A daemon walking with you that is close to evolving sometimes hums a bar of its song,
     coloured notes rising from its mouth. After a won battle it may say "[NAME] wants to sing." -- YES lets it.
     Cosmetic either way.
-  * **Play a daemon's song and it comes.** With the instrument out, playing the opening of a song belonging to a
-    daemon you have SEEN (any octave; a minor song is played in its relative major's key) calls it: it appears near
-    you, sings its part and goes. It cannot be caught and there is no battle; the INDEX remembers that it came.
+  * **Play a daemon's song and it comes.** A daemon's **cry is its hook**: the seven notes it calls with are the seven
+    you play to summon it. With the instrument out, play the hook of a daemon you have SEEN (any octave; a minor song
+    is played in its relative major's key) and it comes: it appears near you, sings its song as far as it knows it,
+    and goes. Its words appear in the text box as it sings them, coloured by their notes -- read them. It cannot be
+    caught and there is no battle; the INDEX remembers that it came. The right hook in the wrong key comes back
+    flat: change the key, not the notes. A daemon in other colours sings its kind's song slightly changed.
   * **MUSAI's two new forms.** Besides its other inputs, MUSAI evolves with **WAVEFORM** into **SONGMUSAI** (SIGNAL)
     or with **UTTERANCE** into **LANGMUSAI** (EMERGENT). Both are sold with the other inputs at VERDIGRIS DEPT. 4F.
   * **The groves.** Here and there a **tree or bush stands alone in the open**, apart from every hedge and wall. Press

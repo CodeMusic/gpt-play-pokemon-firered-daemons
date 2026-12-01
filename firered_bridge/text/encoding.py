@@ -95,6 +95,11 @@ GBA_CHARMAP = {
     0xFE: "\n",  # New line
 }
 
+# pokefirered-daemons src/string_util.c GetExtCtrlCodeLength: bytes after FC, the code byte included.
+EXT_CTRL_CODE_LENGTHS = (1, 2, 2, 2, 4, 2, 2, 1, 2, 1, 1, 3, 2, 2, 2, 1, 3, 2, 2, 2, 2, 1, 1, 1, 1, 2)
+EXT_CTRL_CODE_EMOJI = 0x19
+from .emoji import EMOJI_NAMES  # noqa: E402
+
 # Chars that pause/wait for input - text after these isn't visible yet
 PROMPT_CHARS = {0xFA, 0xFB}  # CHAR_PROMPT_SCROLL, CHAR_PROMPT_CLEAR
 
@@ -113,8 +118,16 @@ def decode_gba_string(raw_bytes: Sequence[int], max_len: int = 500, stop_at_prom
         if stop_at_prompt and byte in PROMPT_CHARS:
             break
 
-        # Handle control codes (FC xx, FD xx) - skip command and param
-        if byte == 0xFC or byte == 0xFD:
+        # FC: an extended control code, skipped by its own length (string_util.c's GetExtCtrlCodeLength, which
+        # counts the code byte itself). DAEMONS T-657: FC 19 id is a picture of the island font, read as [NAME].
+        if byte == 0xFC:
+            code = raw_bytes[i + 1] if i + 1 < len(raw_bytes) else 0
+            if code == EXT_CTRL_CODE_EMOJI and i + 2 < len(raw_bytes):
+                result.append("[%s]" % EMOJI_NAMES.get(raw_bytes[i + 2], "PICTURE"))
+            i += 1 + (EXT_CTRL_CODE_LENGTHS[code] if code < len(EXT_CTRL_CODE_LENGTHS) else 1)
+            continue
+        # FD xx: a placeholder (the player's name and the like), not expanded here
+        if byte == 0xFD:
             i += 2
             continue
 
