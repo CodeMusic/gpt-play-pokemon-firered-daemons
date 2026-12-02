@@ -1,0 +1,51 @@
+diff --git a/src/platform/sdl/main.c b/src/platform/sdl/main.c
+index 91f22bd..082d1fa 100644
+--- a/src/platform/sdl/main.c
++++ b/src/platform/sdl/main.c
+@@ -9,6 +9,9 @@
+ 
+ #ifdef ENABLE_SCRIPTING
+ #include <mgba/core/scripting.h>
++#include <mgba/script/context.h>
++#include <mgba/script/base.h>
++#include <mgba/script/console.h>
+ 
+ #ifdef ENABLE_PYTHON
+ #include "platform/python/engine.h"
+@@ -210,6 +213,25 @@ int mSDLRun(struct mSDLRenderer* renderer, struct mArguments* args) {
+ 	mCoreAutoloadSave(renderer->core);
+ 	mArgumentsApplyFileLoads(args, renderer->core);
+ #ifdef ENABLE_SCRIPTING
++	/* DAEMONS T-50: load one Lua script at launch (MGBA_SCRIPT=path), as the Qt port's --script does. */
++	struct mScriptContext scriptContext;
++	bool hasScript = false;
++	const char* scriptPath = getenv("MGBA_SCRIPT");
++	if (scriptPath && scriptPath[0]) {
++		mScriptContextInit(&scriptContext);
++		mScriptContextAttachStdlib(&scriptContext);
++		mScriptContextAttachImage(&scriptContext);
++		mScriptContextAttachSocket(&scriptContext);
++		mScriptContextRegisterEngines(&scriptContext);
++		mScriptContextAttachLogger(&scriptContext, &_logger.d);
++		mScriptContextAttachCore(&scriptContext, renderer->core);
++		hasScript = mScriptContextLoadFile(&scriptContext, scriptPath);
++		printf("MGBA_SCRIPT %s: %s\n", scriptPath, hasScript ? "loaded" : "FAILED");
++		if (!hasScript) {
++			mScriptContextDetachCore(&scriptContext);
++			mScriptContextDeinit(&scriptContext);
++		}
++	}
+ 	struct mScriptBridge* bridge = mScriptBridgeCreate();
+ #ifdef ENABLE_PYTHON
+ 	mPythonSetup(bridge);
+@@ -286,6 +308,10 @@ int mSDLRun(struct mSDLRenderer* renderer, struct mArguments* args) {
+ 	renderer->core->unloadROM(renderer->core);
+ 
+ #ifdef ENABLE_SCRIPTING
++	if (hasScript) {
++		mScriptContextDetachCore(&scriptContext);
++		mScriptContextDeinit(&scriptContext);
++	}
+ 	mScriptBridgeDestroy(bridge);
+ #endif
+ 

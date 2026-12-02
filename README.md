@@ -185,6 +185,18 @@ state **correctly**, and move names, item names and the type chart as garbage.
 That is the worst failure available: it looks like it is working.
 `tools/gbasym.py` in the DAEMONS repo emits ours from the ELF on every run.
 
+## Running it headless, off the tailnet
+
+DAEMONS T-50's first authorised run (2026-12-02) was played in a cloud container with no screen and no hub. What it
+took, so the next one is a command: `tools/headless_run.sh` (read its head) and `mgba/sdl-script-env.patch`. mGBA
+0.10 has no `--script` and 0.11's Qt port crashes with no display, so the patch teaches the SDL frontend to load a
+Lua script named by `MGBA_SCRIPT` at launch; it runs under Xvfb (SDL's dummy video driver gives `emu:screenshot`
+nothing to draw). Node's fetch ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1`. On OpenRouter the DeepInfra pin
+was refused by the tool-compatibility filter that day, so the run set `DAEMONS_CHAT_EXTRA='{}'` (honoured since
+`mind.js` learned to keep a preset); and Muse Glimmer's providers take 131,072 tokens, so `OPENAI_TOKEN_LIMIT` must
+sit well below it or the summary never fires and every call after the eightieth turn fails. The bridge's savestate
+backups are what a relaunch resumes from, which matters where the container recycles its processes.
+
 ## Loading the Lua bridge
 
 mGBA **0.10.5 has no `--script`** — that arrived in 0.11 — so this step is
