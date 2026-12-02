@@ -45,6 +45,7 @@ const TIINY_MODELS = {
 const OPENROUTER_DEFAULT = "or-muse-glimmer";   // meta/muse-glimmer-30b through LiteLLM, DeepInfra only
 
 const MINDS = ["mind", "tiiny", "seer", "openrouter"];
+const PRESET_CHAT_EXTRA = process.env.DAEMONS_CHAT_EXTRA || "";   // set by whoever starts the harness; see exportMind
 
 function sh(args, timeoutMs = 9000) {
   try {
@@ -214,7 +215,10 @@ function exportMind(m) {
   process.env.OPENAI_MODEL = m.model;
   process.env.OPENAI_MODEL_PATHFINDING = m.pathModel;
   process.env.DAEMONS_API = m.api;
-  process.env.DAEMONS_CHAT_EXTRA = m.chatExtra ? JSON.stringify(m.chatExtra) : "";
+  //  T-50 (2026-12-02): a DAEMONS_CHAT_EXTRA set before the harness starts wins over the mind's own. The DeepInfra pin
+  //  above failed OpenRouter's tool-compatibility filter on the day of the first authorised run, so the run was
+  //  started with {"provider":{"require_parameters":true}}: any provider that takes tools, none that silently drops them.
+  process.env.DAEMONS_CHAT_EXTRA = PRESET_CHAT_EXTRA || (m.chatExtra ? JSON.stringify(m.chatExtra) : "");
   process.env.DAEMONS_THINK_SWITCH = m.thinkSwitch === false ? "0" : "1";
   process.env.DAEMONS_MIND_RESOLVED = m.mind;
   console.log(`[mind] ${m.mind}: ${m.model} at ${m.baseURL} (${m.api}) -- ${m.why}${m.apiKey ? "" : "; NO KEY FOUND"}`);
