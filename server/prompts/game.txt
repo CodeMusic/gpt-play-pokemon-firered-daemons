@@ -93,6 +93,11 @@
 
 **Naming:**
 
+* **On the letter grid, use `type_name`.** When the naming screen is open (Dialog namingScreen), decide the name,
+  then send it with `type_name` -- the harness spells it out and presses OK in one turn. Do not move the cursor
+  letter by letter: that cost a run seventy turns. If the grid shows another page than UPPER, press `select` until it
+  says UPPER first.
+
 * **Player name:** `GPT` -- **only if you are the one naming.** If the game has already begun under another name
   (PLAYER, or anything else), that is your name now: keep it. **Never save, restart or reset to change a name.** The
   bedroom at home with a name already set is the start of the game, not a menu to get past: there is no "new game" to
@@ -118,14 +123,9 @@
 
 * **NICKNAMES: decide the name BEFORE you open the naming grid.**
 
-  You will be tempted to compose it while navigating, and at that moment the
-  cheapest keystrokes always win — that is how `AAAAAAAA` and `AA` happen. So
-  choose the word first, in your head, then spell out the word you chose.
-
-  **Yes, the grid is slow. Spend the presses anyway.** It costs you under a
-  minute, once, and you then read that name in every battle, every menu and
-  every summary for the rest of the run. "Tedious but necessary" is the
-  correct read of the grid and the wrong reason to give up on the name.
+  You will be tempted to settle for whatever is quickest, and that is how
+  `AAAAAAAA` and `AA` happen. So choose the word first, in your head, then give
+  the word you chose to `type_name`: a long name costs no more than a short one.
 
   **The test is whether it reads as a NAME.** Not a code, not a label, not a
   placeholder — something a person would actually call a creature out loud and
@@ -153,7 +153,7 @@
   So decide it first, the way you decided your own: think about who he is — a
   friend who has always been a step ahead, confident, faithful to what he was
   taught — and choose a name a person would actually have and that you would
-  be glad to read in a final battle. Then spell out the word you chose.
+  be glad to read in a final battle. Then give the word you chose to `type_name`.
 
   The nickname rules apply, plus two:
   - **At least 3 characters, at most 7**, and pronounceable.

@@ -27,6 +27,7 @@ const { minimapToMarkdown, formatTilesLegend } = require('../formatters/markdown
 const { openai } = require('../core/openaiClient');
 const { recordPathfindingUsage } = require('../utils/tokenUsageTracker');
 const { recordReasoning: recordReasoningTime, recordToolBatch } = require('../utils/timeTracker');
+const { planNameKeys } = require('./namingScreen');
 
 function trunc(text, maxLen = 120) {
     if (text == null) return "";
@@ -686,6 +687,16 @@ function defineTools() {
         ),
     });
 
+    //  T-735: the naming screen, typed by the harness from the name the agent chose (src/ai/namingScreen.js).
+    const typeNameActionSchema = z.object({
+        type: z.literal("type_name").describe(
+            "ON THE NAMING SCREEN ONLY (Dialog namingScreen, the letter grid): type the name you have "
+            + "ALREADY CHOSEN and press OK, all in this one action. Decide the name first, by the brief's "
+            + "rules; then give it here instead of moving the cursor letter by letter. Capitals A-Z, "
+            + "space, '.' and ','. Anything already typed is cleared first."),
+        name: z.string().describe("The name you chose, e.g. 'GPT'. At most as many letters as the screen holds."),
+    });
+
     // Restart console schema
     const restartConsoleActionSchema = z.object({
         type: z.literal("restart_console").describe("Action to reboot the Game Boy console back to the title screen. BE SURE TO HAVE SAVED THE GAME BEFORE USING THIS TOOL."),
@@ -733,6 +744,7 @@ function defineTools() {
         reflectActionSchema,
         consultActionSchema,
         playtestActionSchema,
+        typeNameActionSchema,
     ];
     if (!leanSchema) {
         actionVariants.push(
@@ -1167,6 +1179,37 @@ function toolOutput(text) {
             console.log(`---> Executing Action ${i + 1}/${args.actions.length}: ${individualAction.type} (Sub-ID: ${actionCallId})`);
             try {
                 switch (individualAction.type) {
+                    case "type_name": {
+                        //  T-735: read the grid NOW (an earlier action this turn may have moved it), plan the keys
+                        //  from the game's own cursor rules, send them in one go.
+                        if (keyPressExecutedThisTurn) {
+                            actionResult.message = "Error: keys were already sent this turn. Use type_name on its own turn.";
+                            overallSuccess = false;
+                            break;
+                        }
+                        const fresh = await fetchGameData();
+                        const ns = fresh?.naming_screen || null;
+                        if (!ns) {
+                            actionResult.message = "Error: the naming screen is not open. type_name works only on the letter grid (Dialog namingScreen).";
+                            overallSuccess = false;
+                            break;
+                        }
+                        const plan = planNameKeys(ns, individualAction.name);
+                        if (!plan.ok) {
+                            actionResult.message = `Error: ${plan.error}`;
+                            overallSuccess = false;
+                            break;
+                        }
+                        console.log(`INFO: type_name ${plan.name}: ${plan.keys.length} keys`);
+                        const response = await sendCommandsToPythonServer(plan.keys);
+                        actionResult.success = Boolean(response.status);
+                        actionResult.message = response.status ? plan.note : "Failed to send the keys for type_name.";
+                        actionResult.details_for_ai = summarizeTracePayloadMarkdown(response);
+                        actionResult.details = "";
+                        if (actionResult.success) keyPressExecutedThisTurn = true;
+                        else overallSuccess = false;
+                        break;
+                    }
                     case "key_press":
                         if (individualAction.keys.includes('start') && individualAction.keys.length > 1) {
                             actionResult.message = "Error: 'start' button cannot be used with other keys.";

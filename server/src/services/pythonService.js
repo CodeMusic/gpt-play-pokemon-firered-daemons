@@ -430,6 +430,8 @@ function buildGameDataJson(gameState) {
     visible_area_data: visible_area,
     is_talking_to_npc,
     open_dialog_text,
+    //  T-735: the naming grid's own state (cursor, page, text, maxChars), for type_name.
+    naming_screen: dialog?.menuType === "namingScreen" && dialog?.choiceMenu ? dialog.choiceMenu : null,
     battle_data,
     is_in_battle: Boolean(gameState?.emulator?.inBattle),
     flash_needed,
