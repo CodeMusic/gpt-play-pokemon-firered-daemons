@@ -3,7 +3,8 @@
 # cloud container. mGBA 0.10 has no --script and 0.11's Qt port crashes with no display, so the SDL frontend is built
 # from source with ../mgba/sdl-script-env.patch (MGBA_SCRIPT=path loads a Lua script at launch) and run under Xvfb;
 # SDL's dummy video driver gives emu:screenshot no framebuffer, so Xvfb it is. Node's fetch ignores HTTPS_PROXY unless
-# NODE_USE_ENV_PROXY=1. Muse Glimmer's providers take 131,072 tokens, so the history limit must sit well below it.
+# NODE_USE_ENV_PROXY=1. Muse Glimmer's providers take 131,072 tokens; the history limit now follows the mind's window
+# (T-736, server/src/ai/mind.js), so OPENAI_TOKEN_LIMIT is passed only when set here.
 #
 #   MGBA=/path/to/patched/sdl/mgba ROM=/scratch/content.gba RUN=/scratch/run tools/headless_run.sh [agent]
 #
@@ -31,7 +32,7 @@ curl -fsS --max-time 5 http://127.0.0.1:8000/requestData > "$RUN/logs/first-stat
 [[ "${1:-}" == agent ]] || exit 0
 cd "$HERE/server" && DAEMONS_MIND=${DAEMONS_MIND:-openrouter} OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-proxy-injected} DAEMONS_DATA_DIR="$RUN/data" DAEMONS_PATHFINDER=local \
   DAEMONS_DUMP_INPUT="$RUN/logs/last-input.json" PYTHON_BASE_URL=http://127.0.0.1:8000 WS_PORT=9885 DAEMONS_STORE=0 \
-  OPENAI_TOKEN_LIMIT=${OPENAI_TOKEN_LIMIT:-80000} DAEMONS_MAX_OUTPUT_TOKENS=${DAEMONS_MAX_OUTPUT_TOKENS:-4096} DAEMONS_CHAT_EXTRA=${DAEMONS_CHAT_EXTRA:-'{}'} \
+  OPENAI_TOKEN_LIMIT=${OPENAI_TOKEN_LIMIT:-} DAEMONS_MAX_OUTPUT_TOKENS=${DAEMONS_MAX_OUTPUT_TOKENS:-4096} DAEMONS_CHAT_EXTRA=${DAEMONS_CHAT_EXTRA:-'{}'} \
   NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-/root/.ccr/ca-bundle.crt} NO_PROXY=127.0.0.1,localhost \
   node index.js > "$RUN/logs/agent.log" 2>&1 &
 echo $! > "$RUN/agent.pid"

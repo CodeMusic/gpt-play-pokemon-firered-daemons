@@ -193,8 +193,10 @@ took, so the next one is a command: `tools/headless_run.sh` (read its head) and 
 Lua script named by `MGBA_SCRIPT` at launch; it runs under Xvfb (SDL's dummy video driver gives `emu:screenshot`
 nothing to draw). Node's fetch ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1`. On OpenRouter the DeepInfra pin
 was refused by the tool-compatibility filter that day, so the run set `DAEMONS_CHAT_EXTRA='{}'` (honoured since
-`mind.js` learned to keep a preset); and Muse Glimmer's providers take 131,072 tokens, so `OPENAI_TOKEN_LIMIT` must
-sit well below it or the summary never fires and every call after the eightieth turn fails. The bridge's savestate
+`mind.js` learned to keep a preset); and Muse Glimmer's providers take 131,072 tokens, so the history limit must
+sit well below it or the summary never fires and every call after the eightieth turn fails. Since T-736 it does by
+itself: `mind.js` reads the mind's window (the Tiiny's `/v1/models`, OpenRouter's `/models`, else its own table) and
+summarises at 0.6 of it -- 78,643 tokens for Muse Glimmer, 157,286 for the Tiiny's 35B. `OPENAI_TOKEN_LIMIT` still pins it. The bridge's savestate
 backups are what a relaunch resumes from, which matters where the container recycles its processes.
 
 ## Loading the Lua bridge

@@ -57,7 +57,7 @@ Leave `DAEMONS_MIND` unset and set `OPENAI_BASE_URL` yourself, and the harness u
 | `OPENAI_REASONING_EFFORT_CRITICISM` | `high` | | for self-critique |
 | `OPENAI_REASONING_EFFORT_SUMMARY` | `medium` | | for the summary; upstream ran it at `xhigh` |
 | `OPENAI_REASONING_SUMMARY` | `auto` | | reasoning summaries in the stream |
-| `OPENAI_TOKEN_LIMIT` | `250000` | `200000` | fold the history when the context passes this |
+| `OPENAI_TOKEN_LIMIT` | `250000` | 0.6 of the mind's window | fold the history when the context passes this; unset, `mind.js` sets it from the mind's window (T-736) |
 | `OPENAI_TIMEOUT_MS` | 15 minutes | | per call |
 | `OPENAI_MAX_RETRIES` | `2` | `0` | the SDK's retries; against a local server a retry runs beside the first call |
 | `OPENAI_SERVICE_TIER` and its `_SELF_CRITICISM`, `_SUMMARY`, `_PATHFINDING` | `priority` | | OpenAI's service tier |

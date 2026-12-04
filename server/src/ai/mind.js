@@ -208,6 +208,60 @@ function resolveMind(name) {
   return { ...asSeer("neither the hub nor the Tiiny answered; trying seer"), mind: "mind:seer" };
 }
 
+//  T-736: HOW MUCH A MIND CAN HOLD, AND SO WHEN THE HISTORY IS SUMMARISED. The summary trigger was a fixed 250,000
+//  tokens, set for gpt-5.2. On 2026-12-02 the paid mind's providers stopped at 131,072: at turn 80 the conversation
+//  reached 127,000, the trigger never fired, and the next 111 calls failed until the run was restarted with
+//  OPENAI_TOKEN_LIMIT=80000. So the limit follows the mind: its window, asked of the mind itself when it says, else
+//  this table, times WINDOW_SHARE -- the summary call sends the whole history again plus its own prompt, and the
+//  developer prompt alone is ~40,700 tokens (docs/MINDS.md), so it has to fire well short of the edge. 0.6 of 131,072
+//  is 78,643, about the 80,000 the run was rescued with. OPENAI_TOKEN_LIMIT, when set, still wins.
+//  Measured 2026-12-04: the Tiiny's /v1/models carries `context_window` (262,144 for the 35B); seer's LiteLLM
+//  /model/info carries none for the tiiny-* names; OpenRouter's public /models says 131,072 for muse-glimmer-30b.
+const KNOWN_WINDOWS = {
+  "Qwen/Qwen3.6-35B-A3B": 262144, "tiiny-35b": 262144,
+  "meta/muse-glimmer-30b": 131072, "or-muse-glimmer": 131072,
+};
+const WINDOW_SHARE = 0.6;
+const FALLBACK_LIMIT = 250000;   // upstream's, for a hand-configured endpoint whose window nobody knows
+
+function curlJson(url, apiKey) {
+  const args = ["curl", "-s", "-m", "5", url];
+  //  The key goes in on stdin as a header file, never on the command line where `ps` would show it.
+  if (apiKey) args.splice(1, 0, "-H", "@-");
+  try {
+    const out = execFileSync(args[0], args.slice(1), { encoding: "utf8", timeout: 7000,
+      input: apiKey ? `Authorization: Bearer ${apiKey}\n` : undefined, stdio: [apiKey ? "pipe" : "ignore", "pipe", "ignore"] });
+    return JSON.parse(out);
+  } catch {
+    return null;
+  }
+}
+
+//  The window in tokens, and where the number came from; or null when nothing knows.
+function windowOf(m) {
+  if (Number(process.env.DAEMONS_MIND_WINDOW) > 0) return { tokens: Number(process.env.DAEMONS_MIND_WINDOW), from: "DAEMONS_MIND_WINDOW" };
+  const base = String(m.baseURL || "").replace(/\/+$/, "");
+  if (base.includes("openrouter.ai")) {
+    const hit = (curlJson(`${base}/models`)?.data || []).find((d) => d.id === m.model);
+    const n = hit?.top_provider?.context_length || hit?.context_length;
+    if (n > 0) return { tokens: n, from: "OpenRouter's /models" };
+  } else if (base) {
+    //  The Tiiny (and anything else that says): /v1/models with a context_window or max_model_len on the model.
+    const hit = (curlJson(`${base}/models`, m.apiKey)?.data || []).find((d) => d.id === m.model);
+    const n = hit?.context_window || hit?.max_model_len || hit?.context_length;
+    if (n > 0) return { tokens: n, from: `${base}/models` };
+  }
+  if (KNOWN_WINDOWS[m.model]) return { tokens: KNOWN_WINDOWS[m.model], from: "the table in mind.js" };
+  return null;
+}
+
+//  The summary trigger for a mind, as config.js reads it (OPENAI_TOKEN_LIMIT first).
+function tokenLimitFor(m) {
+  const w = m ? windowOf(m) : null;
+  if (!w) return { limit: FALLBACK_LIMIT, window: null, from: "no window known; upstream's 250,000" };
+  return { limit: Math.floor(w.tokens * WINDOW_SHARE), window: w.tokens, from: w.from };
+}
+
 //  The process environment the rest of the harness reads, from a resolved mind.
 function exportMind(m) {
   process.env.OPENAI_BASE_URL = m.baseURL;
@@ -222,6 +276,15 @@ function exportMind(m) {
   process.env.DAEMONS_THINK_SWITCH = m.thinkSwitch === false ? "0" : "1";
   process.env.DAEMONS_MIND_RESOLVED = m.mind;
   console.log(`[mind] ${m.mind}: ${m.model} at ${m.baseURL} (${m.api}) -- ${m.why}${m.apiKey ? "" : "; NO KEY FOUND"}`);
+  //  T-736: the summary trigger, from this mind's window. config.js reads DAEMONS_TOKEN_LIMIT on every check, so a
+  //  mind changed from the dashboard mid-run moves it too.
+  const t = tokenLimitFor(m);
+  m.window = t.window;
+  m.tokenLimit = t.limit;
+  process.env.DAEMONS_TOKEN_LIMIT = String(t.limit);
+  const pinned = Number(process.env.OPENAI_TOKEN_LIMIT) > 0;
+  console.log(`[mind] summary at ${pinned ? `${process.env.OPENAI_TOKEN_LIMIT} tokens (OPENAI_TOKEN_LIMIT pins it)` :
+    `${t.limit} tokens`} -- window ${t.window ? `${t.window} (${t.from})` : "unknown"}`);
 }
 
 let lastResolved = null;
@@ -257,7 +320,8 @@ function mindView() {
     choices: MINDS,
     mind: chosen.value, mindFrom: chosen.from,
     tiinyModel: tiiny.value, tiinyModelFrom: tiiny.from, tiinyModels: Object.keys(TIINY_MODELS),
-    resolved: r ? { mind: r.mind, model: r.model, baseURL: r.baseURL, api: r.api, why: r.why, keyFound: !!r.apiKey } : null,
+    resolved: r ? { mind: r.mind, model: r.model, baseURL: r.baseURL, api: r.api, why: r.why, keyFound: !!r.apiKey,
+                    window: r.window || null, tokenLimit: Number(process.env.OPENAI_TOKEN_LIMIT) || r.tokenLimit || null } : null,
     openrouter: {
       keyFrom: src,   // "env" (OPENROUTER_API_KEY), "saved" (this machine, from the dashboard), "seer" (LiteLLM's own)
       model: src === "seer" ? OPENROUTER_DEFAULT : pick("DAEMONS_OPENROUTER_MODEL", "openrouterModel", OPENROUTER_DIRECT_MODEL).value,
@@ -290,4 +354,4 @@ function setMind({ mind, tiinyModel, openrouterKey, forgetOpenrouterKey } = {}) 
   return m;
 }
 
-module.exports = { applyMind, resolveMind, mindView, setMind, MINDS, TIINY_MODELS, SETTINGS_FILE };
+module.exports = { applyMind, resolveMind, mindView, setMind, tokenLimitFor, MINDS, TIINY_MODELS, SETTINGS_FILE };

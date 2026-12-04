@@ -64,7 +64,11 @@ const config = {
     reasoningEffortPathfinding: process.env.OPENAI_REASONING_EFFORT_PATHFINDING || "high",
     reasoningSummary: process.env.OPENAI_REASONING_SUMMARY || "auto",
 
-    tokenLimit: Number(process.env.OPENAI_TOKEN_LIMIT || 250000),
+    //  T-736: the summary trigger follows the mind's window (src/ai/mind.js tokenLimitFor), read on every check so a
+    //  mind changed from the dashboard moves it. OPENAI_TOKEN_LIMIT, when set, pins it; 250,000 is upstream's.
+    get tokenLimit() {
+      return Number(process.env.OPENAI_TOKEN_LIMIT) || Number(process.env.DAEMONS_TOKEN_LIMIT) || 250000;
+    },
     timeout: Number(process.env.OPENAI_TIMEOUT_MS || 15 * 60 * 1000),
     service_tier: process.env.OPENAI_SERVICE_TIER || "priority",
     service_tierSelfCriticism:
