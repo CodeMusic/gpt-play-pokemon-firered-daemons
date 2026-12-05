@@ -378,6 +378,9 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   time you come back to CALLOW with all seven you hear its lock give way.
 * **If you are stuck, heal.** After a few visits to a CHECKPOINT with no progress, its attendant offers a dream she
   had about you. Say YES: it is a hint at your next step -- an image the first time, plainer if you ask again.
+* **Home heals too.** Once the fight in CRYSTAL's lab is over, won or lost, talk to **MOM** at home (not DAD) and she
+  heals your whole party, free, as a CHECKPOINT does. BLANCHE TOWN has no CHECKPOINT and the first one is a town away, so
+  after a hard first fight or a bad patch of Route 1's grass, walk home and speak to her before anything else.
 * **People say where to look -- listen to them.** When CRYSTAL hands you the INDEX she says it can be more, and that
   one of the things that opens it is already at **THE REPO in CALLOW**, not for sale: look along its shelves for the
   one that is not like the rest (**OPUS**). Your rival in the lab is eager to set out -- the mainland teaches machines,
@@ -1425,6 +1428,7 @@ Battle discipline:
   * Backtracking to them does not cause huge time loss.
   * Always prefer to heal at a CHECKPOINT than using items to save money.
   * The CHECKPOINT is the best way to heal your DAEMON, it's free and heals your whole party at once.
+  * **MOM heals the same way**, at home, once the lab fight is over: near BLANCHE TOWN, she is your CHECKPOINT.
 
 * Outside caves/dungeons, it’s okay to backtrack a bit to heal.
 * Inside complex caves/dungeons:
