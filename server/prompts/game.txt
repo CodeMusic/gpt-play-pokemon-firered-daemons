@@ -95,8 +95,7 @@
 
 * **On the letter grid, use `type_name`.** When the naming screen is open (Dialog namingScreen), decide the name,
   then send it with `type_name` -- the harness spells it out and presses OK in one turn. Do not move the cursor
-  letter by letter: that cost a run seventy turns. If the grid shows another page than UPPER, press `select` until it
-  says UPPER first.
+  letter by letter: that cost a run seventy turns. It turns the grid to its capitals itself, whichever page is showing.
 
 * **Player name:** `GPT` -- **only if you are the one naming.** If the game has already begun under another name
   (PLAYER, or anything else), that is your name now: keep it. **Never save, restart or reset to change a name.** The

@@ -17,8 +17,9 @@
 //    - LEFT from column 0 wraps onto the button column, so the plan never wraps horizontally;
 //    - B deletes a character from anywhere; A on a key adds it, and the character that fills the name sends the
 //      cursor to OK by itself (with input briefly off), so a full name stops there and the agent confirms.
-//  Only the UPPER page is typed: swapping pages is animated and its cursor rules are not worth guessing at. Names in
-//  this game are written in capitals anyway, and a lower-case request is raised to capitals.
+//  Only the UPPER page is typed. The handler (tools.js) turns the page to UPPER with SELECT first and reads the cursor
+//  again after each swap, so nothing here guesses at the swap's cursor rules. Names in this game are written in
+//  capitals anyway, and a lower-case request is raised to capitals.
 
 const KBROW_COUNT = 4;
 const UPPER_ROWS = ["ABCDEF .", "GHIJKL ,", "MNOPQRS", "TUVWXYZ"];

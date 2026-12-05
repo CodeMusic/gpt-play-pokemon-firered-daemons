@@ -1187,10 +1187,24 @@ function toolOutput(text) {
                             overallSuccess = false;
                             break;
                         }
-                        const fresh = await fetchGameData();
-                        const ns = fresh?.naming_screen || null;
+                        let fresh = await fetchGameData();
+                        let ns = fresh?.naming_screen || null;
                         if (!ns) {
                             actionResult.message = "Error: the naming screen is not open. type_name works only on the letter grid (Dialog namingScreen).";
+                            overallSuccess = false;
+                            break;
+                        }
+                        //  Not on the capitals: SELECT cycles UPPER -> LOWER -> OTHERS -> UPPER. Turn the page here
+                        //  rather than refuse -- in the first live run (2026-12-04) the agent read its own screenshot
+                        //  as UPPER when the grid was lower case, was told to press SELECT, and did not believe it.
+                        //  The cursor after a page swap is read again, never assumed.
+                        for (let turns = 0; turns < 3 && ns && ns.currentPage && ns.currentPage !== "UPPER"; turns++) {
+                            await sendCommandsToPythonServer(["select"]);
+                            fresh = await fetchGameData();
+                            ns = fresh?.naming_screen || null;
+                        }
+                        if (!ns) {
+                            actionResult.message = "Error: the naming screen closed while type_name turned its page.";
                             overallSuccess = false;
                             break;
                         }
