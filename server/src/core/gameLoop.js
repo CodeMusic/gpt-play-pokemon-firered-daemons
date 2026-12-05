@@ -513,6 +513,8 @@ async function gameLoop() {
                     //  So a refreshed dashboard gets the inner voice back.
                     //  Newest last here; the page reverses it for display.
                     asides: Array.isArray(state.asides) ? state.asides.slice(-60) : [],
+                    //  T-738: how many of the kept asides react to something, and how many of those name the words.
+                    aside_reactions: require("./asideReactions.js").count(state.asides),
                     isThinking: state.isThinking,
                     safari_zone_counter: gameDataJson.safari_zone_counter,
                     safari_zone_active: gameDataJson.safari_zone_active,

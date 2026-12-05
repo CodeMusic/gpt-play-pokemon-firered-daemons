@@ -28,6 +28,7 @@ const { openai } = require('../core/openaiClient');
 const { recordPathfindingUsage } = require('../utils/tokenUsageTracker');
 const { recordReasoning: recordReasoningTime, recordToolBatch } = require('../utils/timeTracker');
 const { planNameKeys } = require('./namingScreen');
+const asideReactions = require('../core/asideReactions');
 
 function trunc(text, maxLen = 120) {
     if (text == null) return "";
@@ -904,9 +905,11 @@ function defineTools() {
             + "from here\" survives the turn and belongs here. \"Menu is open\", \"JINX "
             + "is selected\", \"the message is still on screen\" do not -- those are "
             + "THIS TURN, and this turn is what `aside` is for. Put them there instead. "
-            + "\n\nCONFUSED: you had to guess. A sign you could not parse, a word you "
-            + "did not know, an exit you could not find, a fight you did not understand "
-            + "losing. The most valuable of the three BY FAR, because the moment you "
+            + "\n\nCONFUSED: you had to guess. A line you did not understand, a sign "
+            + "that misled you, a name that meant the wrong thing, a word you did not "
+            + "know, a fight you did not understand losing. The WORDS first: a path "
+            + "you could not find is an `aside` unless the words sent you there. The "
+            + "most valuable of the three BY FAR, because the moment you "
             + "work it out you stop being able to report it. "
             + "\nDISLIKED: a complaint about the design. Difficulty is not a fault. "
             + "\nLIKED: it worked on you, and you can say what did it. "
@@ -1134,7 +1137,11 @@ function toolOutput(text) {
         //  that one page's memory.
         if (typeof args.aside === "string" && args.aside.trim()) {
             if (!Array.isArray(state.asides)) state.asides = [];
-            state.asides.push({ text: args.aside.trim(), at: Date.now(), step: state.counters?.currentStep ?? null });
+            //  `reaction` marks an aside that says how something landed (T-738): the playtest's record is the
+            //  entries and these, and playtestreport.js and the dashboard count them.
+            const asideText = args.aside.trim();
+            state.asides.push({ text: asideText, at: Date.now(), step: state.counters?.currentStep ?? null,
+                                reaction: asideReactions.isReaction(asideText) });
             const ASIDE_KEEP = 200;
             if (state.asides.length > ASIDE_KEEP) {
                 state.asides.splice(0, state.asides.length - ASIDE_KEEP);

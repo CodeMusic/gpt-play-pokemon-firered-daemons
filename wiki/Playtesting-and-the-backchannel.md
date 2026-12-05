@@ -24,12 +24,21 @@ dropped, and one within 15 steps of the last is not recorded. The newest 200 are
 `server/gpt_data/playtest.json` and shown in the dashboard's Playtest tab with a tally.
 
 **When it is asked.** On the first arrival at a map, the one turn it is a cold reader of a place; or after 60 steps with
-nothing recorded; never twice inside 40 steps. The question rotates -- *What did you have to guess at? What did you
-expect to be able to do, and could not?* and three more -- and `<reflect_now>` asks again when an objective is over.
+nothing recorded; never twice inside 40 steps. **It asks about the words** (T-738): the first run's reader answered
+an open question with navigation every time, because a reader who is also the one navigating has navigation on its
+mind, and the maps are half the harness's while the writing is only the game's. So the question rotates through kinds
+of writing -- *a line someone said that you did not understand; a sign that pointed you the wrong way; a name that
+made you think it meant something it did not* and two more -- and a path it could not find goes in an aside unless the
+words sent it there. `<reflect_now>` asks again when an objective is over.
+
+**The asides are half the record.** The first run's three hundred asides held reactions its playtest notes never did
+("that screen looks like cold storage, not the bag"). An aside that says how something landed is marked `reaction`,
+the dashboard's state carries `aside_reactions` (how many, and how many name the words), and after a run
+`node server/tools/playtestreport.js DATA_DIR` prints the notes by kind and every distinct reaction, a restated one once.
 
 **Kept apart from memory, on purpose.** Memory is what the agent reads back to play better. A playtest note is for the
 people making the game, it is never returned to the agent, and it never becomes another thing for it to reason about.
-The plan in DAEMONS is to read the file after a run and triage it, CONFUSED first; that run is still to come.
+DAEMONS reads the file after a run and triages it, CONFUSED first (T-50).
 
 ## The backchannel
 

@@ -743,12 +743,17 @@ in it, carry on; not everything that happens teaches something.
   //  steps, the gap is 40, and 40 % 5 === 0 -- so a step-based index served the
   //  same question every single time. Found by printing six consecutive asks
   //  instead of trusting the arithmetic.
+  //  ASK ABOUT THE WORDS (T-738). The 2 December run answered all five of these questions' old forms with
+  //  navigation -- an exit it could not find, a door that looked like another -- because a reader who is also the
+  //  one navigating has navigation on its mind, and "what did you have to guess at?" lets it say so. The maps are
+  //  half the harness's (its notes, its pathfinder); the WORDS are only the game's, and nobody but a cold reader
+  //  can say what they did. So each question names a kind of writing: a line, a sign, a name, a word.
   const PLAYTEST_QUESTIONS = [
-    "What did you have to guess at?",
-    "What did you expect to be able to do, and could not?",
-    "Was there a word on screen you did not actually know the meaning of?",
-    "What took you longest to work out, and what finally told you?",
-    "What did you assume, that turned out to be wrong?",
+    "Was there a line someone said that you did not understand -- or understood only later?",
+    "Did a sign, or any text on screen, point you the wrong way or promise something that was not there?",
+    "Was there a name -- a daemon, an item, a ROUTINE, a place, a menu word -- that made you think it meant something it did not?",
+    "What word on screen did you have to guess the meaning of, and what did you guess?",
+    "Which line has stayed with you, and why -- or which did you skip past because it seemed to say nothing?",
   ];
   if (state.playtestNudge) {
     const where = state.playtestNudge.mapName;
@@ -765,9 +770,14 @@ This game is still being built, and you are the only one walking it who does
 not already know what anything is supposed to mean. The people making it
 cannot see it your way any more, and they cannot get that back.
 
-So, ${where ? "about this place" : "about the last stretch"}:
+So, ${where ? "about this place" : "about the last stretch"} -- about its WORDS: what people said, what the signs
+said, what things are called:
 
     ${q}
+
+Not where to walk. A path you could not find is the map's business and goes in
+your \`aside\`, unless it was the words that sent you the wrong way -- then it is
+exactly this.
 
 Answer it on THIS TURN, in \`playtest_kind\`, \`playtest_about\` and
 \`playtest_note\`, alongside whatever you were going to do anyway. It costs
