@@ -447,6 +447,10 @@ async function gameLoop() {
             //  consultNudge already uses -- a trigger, a rate limit, and one ask.
             maybeAskPlaytest(state, null);
 
+            //  T-760: the same map, nothing newly seen and no path asked for, for a dozen turns -- say so, and name
+            //  path_to_location (core/stall.js). The 4 December run spent its last 55 turns that way on Route 1.
+            require("./stall.js").observe(state, gameDataJson, state.counters.currentStep);
+
             // --- Update Progress Steps ---
             const progressUpdated = updateProgressSteps(gameDataJson);
             if (progressUpdated) {

@@ -679,6 +679,12 @@ evidence about the game.
     state.resumedFromPause = false;
   }
 
+  //  T-760: going nowhere on one map, measured by its tiles (core/stall.js); asked once, then not for 25 turns.
+  if (state.stallNudge) {
+    userInputText += require("../core/stall.js").formatForPrompt(state.stallNudge);
+    state.stallNudge = null;
+  }
+
   if (state.consultNudge) {
     userInputText += `
 <stuck>

@@ -1782,6 +1782,7 @@ function toolOutput(text) {
 
                     case "path_to_location":
                         const { x: path_x, y: path_y, map_id: path_map_id, explanation: path_explanation } = individualAction;
+                        require("../core/stall.js").pathAsked(state, state.counters?.currentStep);   // T-760
                         let path = null;
                         let findPathError = null;
                         const maxRetries = 5;
