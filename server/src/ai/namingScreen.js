@@ -97,4 +97,18 @@ function planNameKeys(ns, rawName) {
   return { ok: true, keys, name, confirmed: true, note: `Typed ${name} and pressed OK.` };
 }
 
-module.exports = { planNameKeys, UPPER_ROWS, BUTTON_ROW_OK };
+//  T-773: ON THE GRID, LETTERS GO THROUGH type_name. The 6 December run was shown the grid and the rule, chose
+//  key_press anyway, and spent twenty-five turns spelling III, HPW, TCI and GGG before settling for GN. So key_press is
+//  refused there, except what type_name leaves to the agent: 'a' on OK to confirm, 'start' (which jumps to OK), and
+//  'b' (which deletes). Returns null when the keys may go, else the message to give the agent.
+function keyPressRefusal(ns, keys) {
+  if (!ns || typeof ns !== "object" || !Array.isArray(keys) || keys.length === 0) return null;
+  const k = keys.map((x) => String(x).toLowerCase());
+  if (k.every((x) => x === "b" || x === "start")) return null;
+  if (k.length === 1 && k[0] === "a" && ns?.cursor?.area === "buttons") return null;
+  return "Error: the naming screen is open. Do not spell a name with key_press -- decide the name and send it with "
+    + "type_name (for example {\"type\": \"type_name\", \"name\": \"GPT\"}); the harness clears what is there, types it and "
+    + "moves to OK. key_press here takes only 'a' on OK to confirm, 'start' to jump to OK, or 'b' to delete.";
+}
+
+module.exports = { planNameKeys, keyPressRefusal, UPPER_ROWS, BUTTON_ROW_OK };

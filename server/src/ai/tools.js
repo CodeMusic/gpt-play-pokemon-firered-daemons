@@ -27,7 +27,7 @@ const { minimapToMarkdown, formatTilesLegend } = require('../formatters/markdown
 const { openai } = require('../core/openaiClient');
 const { recordPathfindingUsage } = require('../utils/tokenUsageTracker');
 const { recordReasoning: recordReasoningTime, recordToolBatch } = require('../utils/timeTracker');
-const { planNameKeys } = require('./namingScreen');
+const { planNameKeys, keyPressRefusal } = require('./namingScreen');
 const asideReactions = require('../core/asideReactions');
 
 function trunc(text, maxLen = 120) {
@@ -1236,6 +1236,13 @@ function toolOutput(text) {
                             actionResult.message = "Error: 'start' button cannot be used with other keys.";
                             actionResult.success = false;
                             overallSuccess = false;
+                        }
+                        else if (keyPressRefusal(gameDataJson?.naming_screen, individualAction.keys)) {
+                            //  T-773: letters on the naming grid go through type_name (src/ai/namingScreen.js).
+                            actionResult.success = false;
+                            actionResult.message = keyPressRefusal(gameDataJson?.naming_screen, individualAction.keys);
+                            overallSuccess = false;
+                            console.warn(`WARN: key_press refused on the naming screen: ${individualAction.keys.join(",")}`);
                         }
                         else if (keyPressExecutedThisTurn) {
                             actionResult.success = false;

@@ -4,7 +4,7 @@
 //  AddTextCharacter, transcribed: run every name from every cursor position and see that the text comes out right
 //  and OK is pressed (or, for a full name, that the cursor was sent to OK). Run: node server/tools/namingtest.js
 const assert = require("assert");
-const { planNameKeys, UPPER_ROWS } = require("../src/ai/namingScreen");
+const { planNameKeys, keyPressRefusal, UPPER_ROWS } = require("../src/ai/namingScreen");
 
 const COLS = 8, ROWS = 4, BUTTONS = 3;
 const KEY_TO_BUTTON = [0, 1, 1, 2];
@@ -76,4 +76,13 @@ for (const maxChars of [7, 10]) {
 assert.ok(!planNameKeys({ phase: "active", currentPage: "LOWER", maxChars: 7, cursor: { x: 0, y: 0 } }, "GPT").ok);
 assert.ok(!planNameKeys({ phase: "active", currentPage: "UPPER", maxChars: 7, cursor: { x: 0, y: 0 } }, "R2-D2").ok);
 assert.ok(!planNameKeys(null, "GPT").ok);
+//  T-773: key_press on the grid is refused, except confirming, jumping to OK and deleting; off the grid, never.
+const onKeys = { phase: "active", cursor: { x: 3, y: 2, area: "keys" } };
+const onOk = { phase: "active", cursor: { x: 8, y: 2, area: "buttons" } };
+for (const keys of [["right", "a"], ["a"], ["down"], ["select"], ["b", "b", "left", "a"]]) assert.ok(keyPressRefusal(onKeys, keys), `refused ${keys}`);
+assert.ok(/type_name/.test(keyPressRefusal(onKeys, ["a"])));
+for (const keys of [["b", "b", "b"], ["start"], ["start", "b"]]) assert.strictEqual(keyPressRefusal(onKeys, keys), null, `allowed ${keys}`);
+assert.strictEqual(keyPressRefusal(onOk, ["a"]), null);
+assert.ok(keyPressRefusal(onOk, ["left", "a"]));
+assert.strictEqual(keyPressRefusal(null, ["up", "a"]), null);
 console.log(`namingtest: ${checked} plans typed exactly, OK pressed or left for a full name`);
