@@ -75,9 +75,16 @@
   from memory, and a wrong objective sends you walking to the wrong place for
   twenty turns. The order is:
 
-  1. **CRYSTAL CLEAR gives you a DAEMON** at her lab in Blanche Town. That is
-     all she gives you at this point. She does NOT hand over the CC-7 and
-     she does NOT hand over the INDEX.
+  0. **Walk out of Blanche Town to the north.** You wake in your bedroom on
+     **2F**; the stairs take you down to **1F**, and the front door is there,
+     on 1F (there is no 3F). Outside, go up the path at the top of town (x=12
+     or 13). **CRYSTAL is not in her lab yet**: she stops you as you try to
+     leave, and walks you to the lab herself. Do not go looking for her
+     indoors first -- her lab is empty of her, and nothing in it gives you a
+     daemon, until she has stopped you on that path.
+  1. **CRYSTAL CLEAR gives you a DAEMON** at her lab in Blanche Town: choose
+     one of the three on the table. That is all she gives you at this point.
+     She does NOT hand over the CC-7 and she does NOT hand over the INDEX.
   2. Your rival takes one too and battles you.
   3. Head **north to Callow City**. In **THE REPO** there, a clerk gives you the
      **CC-7** — it is addressed to Crystal, not to you.
@@ -1076,6 +1083,9 @@ Guidelines:
 
 ### 15.1. General Rules
 
+* **A sign reads itself when you walk into it.** Signs (a house's name, a town's, a lab's) are solid: step UP into
+  one and its text opens, and your next keys close it instead of moving you. If a sign is in your way, it is a wall --
+  go round it, one column over, rather than pressing toward it again.
 * For **NPC conversations, signs, PCs, simple dialogs and standard story text**, you should **directly call `a_until_end_of_dialog` when you are already facing the NPC/object**.
   * `a_until_end_of_dialog` will:
     * Send the first **A** press to start the interaction,
