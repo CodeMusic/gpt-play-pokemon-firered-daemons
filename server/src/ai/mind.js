@@ -145,7 +145,10 @@ function asTiiny(why) {
 
 function asSeer(why) {
   return { mind: "seer", why, baseURL: SEER_URL, apiKey: seerKey(), model: modelFor("seer"),
-           pathModel: pathModelFor("seer"), api: "chat", store: false };
+           pathModel: pathModelFor("seer"), api: "chat", store: false,
+           //  T-800: NO STAND-IN. With the Tiiny unplugged LiteLLM answered as tiiny-35b with gemma-3-4b, whose every tool
+           //  call was empty, and turns were counted that did nothing. Refused, the loop waits and asks again.
+           chatExtra: { disable_fallbacks: true } };
 }
 
 //  Where an OpenRouter key would come from, without reading it out: the environment, this machine's setting, or none
