@@ -9,7 +9,7 @@
 # The rest is made: data/, logs/, shots/, saves/, backup_saves/. `start` on a run already begun resumes it from the
 # bridge's newest savestate. CAP counts the run's turns, not this start's, and stops everything when reached.
 # MGBA is mGBA 0.11's binary (0.10 has no --script); VENV has requirements.txt; DAEMONS_MIND=seer is the Tiiny through
-# roverbyteseer's LiteLLM, which costs nothing.
+# roverbyteseer's LiteLLM, which costs nothing; tiiny is the same Tiiny asked directly. No other mind starts here (T-818).
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd -P)
 : "${RUN:?a run folder}"
@@ -33,13 +33,17 @@ stop_all() {
 case "${1:-status}" in
   status) echo "turn $(turn); agent $(agent) bridge $(bridge) mgba $(emulator)"; tail -2 "$RUN/logs/watch.log" 2>/dev/null; exit 0;;
   stop) w=$(watcher) && kill "$w"; stop_all; echo "stopped at turn $(turn)"; exit 0;;
-  watch) while sleep 20; do
-      [[ -n "$(agent)" ]] || { echo "$(date) the agent exited at turn $(turn)" >> "$RUN/logs/watch.log"; stop_all; exit; }
+  watch) while :; do sleep 20   # never `while sleep`: a killed sleep ended the loop and fell into start (T-818)
+      for n in agent bridge emulator; do [[ -n "$($n)" ]] || { echo "$(date) the $n exited at turn $(turn)" >> "$RUN/logs/watch.log"; stop_all; exit; }; done
       if [[ $(turn) -ge $CAP ]]; then echo "$(date) cap $CAP reached" >> "$RUN/logs/watch.log"; stop_all; exit; fi
     done;;
   start) ;;
   *) echo "start, status or stop"; exit 1;;
 esac
+MIND=${DAEMONS_MIND:-seer}
+case "$MIND" in seer|tiiny) ;; *) echo "DAEMONS_MIND=$MIND: only seer or tiiny here, so a playtest is never paid for by accident"; exit 1;; esac
+[[ "$CAP" =~ ^[1-9][0-9]*$ ]] || { echo "CAP=$CAP is not a number of turns"; exit 1; }
+[[ $(turn) -lt $CAP ]] || { echo "already at turn $(turn) of $CAP: set a higher CAP to go on"; exit 1; }
 for p in 8888 "$PORT" "$WS_PORT"; do [[ -z "$(listening "$p")" ]] || { echo "port $p is taken by pid $(listening "$p")"; exit 1; }; done
 for f in "$RUN/content.gba" "$RUN/pokefirered.sym" "$RUN/pokefirered.sym.rom.sha1" "$MGBA" "$VENV/bin/python" "$HERE/server/node_modules"; do [[ -e "$f" ]] || { echo "missing: $f"; [[ "$f" == */node_modules ]] && echo "  (cd $HERE/server && npm ci)"; exit 1; }; done
 [[ "$(shasum "$RUN/content.gba" | cut -d' ' -f1)" == "$(cut -d' ' -f1 "$RUN/pokefirered.sym.rom.sha1")" ]] || { echo "pokefirered.sym was made for another ROM (T-770): rerun gbasym.py"; exit 1; }
@@ -60,7 +64,9 @@ for _ in $(seq 1 40); do curl -fsS --max-time 3 "http://127.0.0.1:$PORT/requestD
 curl -fsS --max-time 5 "http://127.0.0.1:$PORT/requestData" > "$RUN/logs/first-state.json" 2>/dev/null || { echo "the bridge does not answer"; tail -10 "$RUN/logs/bridge.log"; stop_all; exit 1; }
 [[ -n "${LITELLM_KEY:-}" || ! -f ~/.litellm.env ]] || export LITELLM_KEY="$(sed -n 's/^LITELLM_MASTER_KEY=//p' ~/.litellm.env | tr -d "\"'")"
 cd "$HERE/server" || exit 1
-DAEMONS_MIND=${DAEMONS_MIND:-seer} DAEMONS_DATA_DIR="$RUN/data" DAEMONS_PATHFINDER=local DAEMONS_DUMP_INPUT="$RUN/logs/last-input.json" \
+# Set empty, not unset: mind.js reads empty as its own default, and server/.env cannot fill in what is already set.
+DAEMONS_MIND=$MIND DAEMONS_MODEL= DAEMONS_MODEL_PATHFINDING= DAEMONS_SEER_HOST= DAEMONS_SEER_URL= DAEMONS_TIINY_URL= DAEMONS_CHAT_EXTRA= OPENROUTER_API_KEY= \
+  DAEMONS_DATA_DIR="$RUN/data" DAEMONS_PATHFINDER=local DAEMONS_DUMP_INPUT="$RUN/logs/last-input.json" \
   PYTHON_BASE_URL="http://127.0.0.1:$PORT" WS_PORT=$WS_PORT DAEMONS_STORE=0 DAEMONS_MAX_OUTPUT_TOKENS=${DAEMONS_MAX_OUTPUT_TOKENS:-4096} \
   nohup node index.js "$RUN" >> "$RUN/logs/agent.log" 2>&1 &
 echo $! > "$RUN/agent.pid"
