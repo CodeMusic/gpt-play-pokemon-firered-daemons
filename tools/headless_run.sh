@@ -43,7 +43,7 @@ curl -fsS --max-time 5 http://127.0.0.1:8000/requestData > "$RUN/logs/first-stat
 [[ "${1:-}" == agent ]] || exit 0
 cd "$HERE/server" && exec env DAEMONS_MIND=${DAEMONS_MIND:-openrouter} OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-proxy-injected} DAEMONS_DATA_DIR="$RUN/data" DAEMONS_PATHFINDER=local \
   DAEMONS_DUMP_INPUT="$RUN/logs/last-input.json" PYTHON_BASE_URL=http://127.0.0.1:8000 WS_PORT=9885 DAEMONS_STORE=0 \
-  OPENAI_TOKEN_LIMIT=${OPENAI_TOKEN_LIMIT:-} DAEMONS_MAX_OUTPUT_TOKENS=${DAEMONS_MAX_OUTPUT_TOKENS:-4096} DAEMONS_CHAT_EXTRA=${DAEMONS_CHAT_EXTRA:-'{}'} \
+  OPENAI_TOKEN_LIMIT=${OPENAI_TOKEN_LIMIT:-} DAEMONS_MAX_OUTPUT_TOKENS=${DAEMONS_MAX_OUTPUT_TOKENS:-4096} DAEMONS_CHAT_EXTRA=${DAEMONS_CHAT_EXTRA:-$([[ "${DAEMONS_MIND:-openrouter}" == openrouter ]] && echo "{}")} \
   NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-/root/.ccr/ca-bundle.crt} NO_PROXY=127.0.0.1,localhost \
   node index.js > "$RUN/logs/agent.log" 2>&1 &
 echo $! > "$RUN/agent.pid"

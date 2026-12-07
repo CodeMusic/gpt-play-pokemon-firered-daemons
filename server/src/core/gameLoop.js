@@ -15,6 +15,7 @@ const { salvageToolCalls } = require('../ai/salvageToolCall.js');
 const progress = require('./progress.js');
 const { updateProgressSteps, updateLastVisitedMaps } = require('./progressTracker');
 const { openai } = require('./openaiClient');
+const mindWait = require('./mindWait');
 const { startLoop, recordLoopUsage, flush, getCumulativeTotals } = require('../utils/tokenUsageTracker');
 
 //  PLAYTEST_NUDGE_GAP is the NAG limit: never ask twice inside this many steps,
@@ -120,6 +121,12 @@ async function gameLoop() {
         if (state.paused) {
             if (state.isThinking) setIsThinking(false);
             await new Promise((resolve) => setTimeout(resolve, 500));
+            continue;
+        }
+        //  T-802: a mind that is away is waited for here, before anything of the turn is spent.
+        if (!(await mindWait.ready(openai, config.openai.model))) {
+            if (state.isThinking) setIsThinking(false);
+            await new Promise((resolve) => setTimeout(resolve, mindWait.EVERY_MS));
             continue;
         }
         const loopStartTime = Date.now(); // track per-iteration timing across try/catch/finally
@@ -1747,6 +1754,7 @@ async function gameLoop() {
 
 
         } catch (error) {
+            mindWait.doubt();
             console.error("\n--- ERROR IN MAIN LOOP ---");
             console.error(error);
             console.error("Pausing for 10 seconds before retrying...");

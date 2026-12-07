@@ -186,9 +186,11 @@ async function* streamEvents(chatClient, body, chat, opts) {
   let rsItem = null;
   let msgItem = null;
   let inThinkTag = false;
+  let finished = false;
   yield { type: "response.created", response: { id: rid("resp"), status: "in_progress", model: body.model } };
   for await (const chunk of stream) {
     if (chunk.usage) usage = chunk.usage;
+    if (chunk.choices?.[0]?.finish_reason) finished = true;
     const d = chunk.choices?.[0]?.delta;
     if (!d) continue;
     const r = d.reasoning_content || d.reasoning || "";
@@ -233,6 +235,9 @@ async function* streamEvents(chatClient, body, chat, opts) {
       if (tc.function?.arguments) calls[i].arguments += tc.function.arguments;
     }
   }
+  //  T-802: a connection lost part way ends the stream like any other, but no finish_reason was ever sent. Half an
+  //  answer is an error, not a turn.
+  if (!finished) throw new Error("the mind's answer was cut short");
   const response = buildResponse(body, { reasoning, text, calls: calls.filter(Boolean), usage });
   if (rsItem && !msgItem) yield { type: "response.output_item.done", item: response.output.find((o) => o.type === "reasoning") };
   for (const item of response.output) if (item.type !== "reasoning") yield { type: "response.output_item.done", item };
