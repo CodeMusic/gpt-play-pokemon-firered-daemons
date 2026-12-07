@@ -23,7 +23,7 @@ listening() { lsof -tiTCP:"$1" -sTCP:LISTEN -nP 2>/dev/null; }
 # A pid file outlives a restart and the number is handed out again, so a pid counts only if its command is ours.
 ours() { local p; p=$(cat "$RUN/$1.pid" 2>/dev/null) && [[ -n "$p" ]] && ps -o command= -p "$p" 2>/dev/null | grep -qF -- "$2" && echo "$p"; }
 # So each command carries RUN as a word it does not read.
-agent() { ours agent "node index.js $RUN"; }; bridge() { ours bridge "$PORT $RUN"; }; emulator() { ours mgba "$RUN/content.gba"; }; watcher() { ours watch "mac_run.sh watch $RUN"; }
+agent() { ours agent "node index.js $RUN"; }; bridge() { ours bridge "bridge:$RUN"; }; emulator() { ours mgba "$RUN/content.gba"; }; watcher() { ours watch "mac_run.sh watch $RUN"; }
 turn() { grep -ao 'PROGRESS step=[0-9]*' "$RUN/logs/agent.log" 2>/dev/null | tail -1 | grep -o '[0-9]*$' || echo 0; }
 stop_all() {
   local p n; for n in agent bridge emulator; do p=$($n) && kill "$p"; done
@@ -40,10 +40,10 @@ case "${1:-status}" in
   start) ;;
   *) echo "start, status or stop"; exit 1;;
 esac
-w=$(watcher) && kill "$w"   # an old watcher would adopt this start's agent and stop it at the old CAP
 for p in 8888 "$PORT" "$WS_PORT"; do [[ -z "$(listening "$p")" ]] || { echo "port $p is taken by pid $(listening "$p")"; exit 1; }; done
 for f in "$RUN/content.gba" "$RUN/pokefirered.sym" "$RUN/pokefirered.sym.rom.sha1" "$MGBA" "$VENV/bin/python" "$HERE/server/node_modules"; do [[ -e "$f" ]] || { echo "missing: $f"; [[ "$f" == */node_modules ]] && echo "  (cd $HERE/server && npm ci)"; exit 1; }; done
 [[ "$(shasum "$RUN/content.gba" | cut -d' ' -f1)" == "$(cut -d' ' -f1 "$RUN/pokefirered.sym.rom.sha1")" ]] || { echo "pokefirered.sym was made for another ROM (T-770): rerun gbasym.py"; exit 1; }
+w=$(watcher) && kill "$w"   # an old watcher would adopt this start's agent and stop it at the old CAP
 mkdir -p "$RUN"/{logs,data,shots,saves,backup_saves}
 STATE=(); LATEST=$(ls -t "$RUN"/backup_saves/savestate_*.ss0 2>/dev/null | head -1)
 [[ -n "$LATEST" ]] && STATE=(-t "$LATEST") && echo "resuming from $(basename "$LATEST"); the agent's notes are at turn $(turn), up to a minute ahead of it"
@@ -53,8 +53,8 @@ echo $! > "$RUN/mgba.pid"
 for _ in $(seq 1 60); do [[ -n "$(listening 8888)" ]] && break; sleep 1; done
 [[ -n "$(listening 8888)" ]] || { echo "mGBA opened no lua socket on 8888"; tail -5 "$RUN/logs/mgba.log"; stop_all; exit 1; }
 cd "$HERE" || exit 1
-FIRERED_SYM_PATH="$RUN/pokefirered.sym" FIRERED_BRIDGE_STRICT_SYMBOLS=1 FIRERED_SCREENSHOT_DIR="$RUN/shots" FIRERED_SAVESTATE_BACKUP_DIR="$RUN/backup_saves" FIRERED_SAVESTATE_BACKUP_INTERVAL_S=60 \
-  nohup "$VENV/bin/python" -c "import sys, firered_mgba_bridge as b, uvicorn; uvicorn.run(b.app, host='127.0.0.1', port=int(sys.argv[1]))" "$PORT" "$RUN" >> "$RUN/logs/bridge.log" 2>&1 &
+FIRERED_SYM_PATH="$RUN/pokefirered.sym" FIRERED_BRIDGE_STRICT_SYMBOLS=1 FIRERED_SCREENSHOT_DIR="$RUN/shots" FIRERED_SAVESTATE_BACKUP_DIR="$RUN/backup_saves" FIRERED_SAVESTATE_BACKUP_INTERVAL_S=60 FIRERED_SAVESTATE_BACKUP_KEEP=240 \
+  nohup "$VENV/bin/python" -c "import sys, firered_mgba_bridge as b, uvicorn; uvicorn.run(b.app, host='127.0.0.1', port=int(sys.argv[1]))" "$PORT" "bridge:$RUN" >> "$RUN/logs/bridge.log" 2>&1 &
 echo $! > "$RUN/bridge.pid"
 for _ in $(seq 1 40); do curl -fsS --max-time 3 "http://127.0.0.1:$PORT/requestData" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS --max-time 5 "http://127.0.0.1:$PORT/requestData" > "$RUN/logs/first-state.json" 2>/dev/null || { echo "the bridge does not answer"; tail -10 "$RUN/logs/bridge.log"; stop_all; exit 1; }
