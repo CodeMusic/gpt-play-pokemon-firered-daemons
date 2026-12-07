@@ -22,6 +22,8 @@
 //    parallel_tool_calls: false  -> passed on, and only the first call kept if a mind sends more anyway
 //  `store`, `service_tier`, `include` and `reasoning.summary` have no chat meaning and are not sent.
 
+const axios = require("axios");
+
 const textOf = (content) => {
   if (content == null) return "";
   if (typeof content === "string") return content;
@@ -180,11 +182,24 @@ function buildResponse(body, { reasoning, text, calls, usage }) {
 //  T-802: a whole answer, in one piece, read as a stream of one chunk. LiteLLM ends a stream it lost half way with an
 //  invented finish_reason "stop", and once a stream has begun it may finish it on a stand-in whatever it was asked;
 //  an answer asked for whole either arrives or is an error.
-async function* wholeAnswer(chatClient, chat, opts) {
-  const r = await chatClient.chat.completions.create(chat, opts);
-  const c = r.choices?.[0] || {};
-  const m = c.message || {};
-  yield { choices: [{ delta: { ...m, tool_calls: (m.tool_calls || []).map((t, index) => ({ ...t, index })) }, finish_reason: c.finish_reason }], usage: r.usage };
+//  Through axios, because Node's fetch gives up after five minutes without a first byte, and a whole answer has no first
+//  byte until it is done.
+async function* wholeAnswer(chatClient, chat, opts = {}) {
+  let r;
+  try {
+    r = (await axios.post(`${chatClient.baseURL.replace(/\/$/, "")}/chat/completions`, chat, { headers: { Authorization: `Bearer ${chatClient.apiKey}` },
+      timeout: opts.timeout || chatClient.timeout, signal: opts.signal, proxy: false, maxBodyLength: Infinity, maxContentLength: Infinity })).data;
+  } catch (e) {
+    //  axios's own error carries the whole request, the key with it, and the loop prints what it catches.
+    const said = e.response?.data;
+    throw Object.assign(new Error(`${e.response?.status || e.code || "error"} ${String((typeof said === "string" ? said : said?.error?.message) || e.message).slice(0, 300)}`),
+      { status: e.response?.status, code: e.code });
+  }
+  const c = r?.choices?.[0];
+  if (!c) throw new Error("the mind's answer had nothing in it");
+  const { tool_calls, ...said } = c.message || {};
+  yield { choices: [{ delta: said }] };   // on their own: the <think> handling drops whatever shares a chunk with it
+  yield { choices: [{ delta: { tool_calls: (tool_calls || []).map((t, index) => ({ ...t, index })) }, finish_reason: c.finish_reason }], usage: r.usage };
 }
 
 async function* streamEvents(chatClient, body, chat, opts) {
@@ -250,7 +265,7 @@ async function* streamEvents(chatClient, body, chat, opts) {
   }
   //  T-802: a connection lost part way ends the stream like any other, but no finish_reason was ever sent. Half an
   //  answer is an error, not a turn.
-  if (!finished || !(text || reasoning || calls.length)) throw new Error("the mind's answer was cut short");
+  if (!finished) throw new Error("the mind's answer was cut short");
   const response = buildResponse(body, { reasoning, text, calls: calls.filter(Boolean), usage });
   if (rsItem && !msgItem) yield { type: "response.output_item.done", item: response.output.find((o) => o.type === "reasoning") };
   for (const item of response.output) if (item.type !== "reasoning") yield { type: "response.output_item.done", item };

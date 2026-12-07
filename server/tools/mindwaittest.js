@@ -24,21 +24,38 @@ console.log = ((log) => (s) => (/^\[mind\]/.test(s) ? null : log(s)))(console.lo
   await assert.rejects(read([]), /cut short/);
   assert.strictEqual((await read([piece, { choices: [{ delta: {}, finish_reason: "stop" }] }, { choices: [], usage: {} }])).type, "response.completed");
   assert.strictEqual((await read([piece, { choices: [{ finish_reason: "length" }] }])).type, "response.completed");
-  await assert.rejects(read([{ choices: [{ delta: {}, finish_reason: "stop" }] }]), /cut short/);   // LiteLLM's invented end
+  assert.strictEqual((await read([{ choices: [{ delta: {}, finish_reason: "stop" }] }])).type, "response.completed");   // empty but finished: a turn, or a paid mind is asked for ever
 
   //  Whole answers (seer): asked for unstreamed, given as the same events; a refusal fails the create() itself.
   process.env.DAEMONS_CHAT_STREAM = "0";
-  let sent;
-  const whole = (message, fail) => makeResponsesCreate({ chat: { completions: { create: async (b) => { sent = b; if (fail) throw fail; return { choices: [{ message, finish_reason: "tool_calls" }], usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 } }; } } } });
-  const events = [];
-  for await (const e of await whole({ content: "<think>hm</think>Right.", tool_calls: [{ id: "c1", type: "function", function: { name: "key_press", arguments: "{\"keys\":[\"a\"]}" } }] })({ model: "m", input: [], stream: true })) events.push(e);
-  assert.ok(!sent.stream);
-  const done = events.at(-1).response;
-  assert.strictEqual(events[0].type, "response.created");
+  let sent, reply, status = 200;
+  const server = require("http").createServer((q, res) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => {
+    sent = { ...JSON.parse(b), key: q.headers.authorization };
+    res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(reply)); }); });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const whole = makeResponsesCreate({ baseURL: `http://127.0.0.1:${server.address().port}/v1`, apiKey: "sk-secret", timeout: 5000 });
+  const call = { id: "c1", type: "function", function: { name: "key_press", arguments: "{\"keys\":[\"a\"]}" } };
+  const ask = async (message, finish_reason = "tool_calls") => {
+    reply = { choices: [{ message, finish_reason }], usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 } };
+    const events = []; for await (const e of await whole({ model: "m", input: [], stream: true })) events.push(e);
+    assert.strictEqual(events[0].type, "response.created");
+    return events.at(-1).response;
+  };
+  let done = await ask({ content: "<think>hm</think>Right.", tool_calls: [call] });
+  assert.ok(!sent.stream); assert.strictEqual(sent.key, "Bearer sk-secret");
   assert.strictEqual(done.output_text, "Right.");
   assert.deepStrictEqual(done.output.map((o) => o.type), ["reasoning", "message", "function_call"]);
-  assert.strictEqual(done.output[2].arguments, "{\"keys\":[\"a\"]}");
-  await assert.rejects(whole(null, Object.assign(new Error("away"), { status: 502 }))({ model: "m", input: [], stream: true }), /away/);
+  assert.strictEqual(done.output.at(-1).arguments, call.function.arguments);
+  for (const content of ["<think>\n\n</think>\n\n", "<think>never closed", null, ""]) {
+    assert.strictEqual((await ask({ content, tool_calls: [call] })).output.at(-1).type, "function_call", `the call survives ${content}`);
+  }
+  assert.strictEqual((await ask({ content: "" }, "stop")).output.length, 0);   // an empty answer is the agent's, and is told so
+  status = 502; reply = { error: { message: "away" } };
+  const err = await whole({ model: "m", input: [], stream: true }).catch((e) => e);
+  assert.strictEqual(err.status, 502); assert.ok(!require("util").inspect(err, { depth: 9 }).includes("sk-secret"));
+  status = 200; reply = {};
+  await assert.rejects(whole({ model: "m", input: [], stream: true }), /nothing in it/);
+  server.close();
   w.doubt();
   assert.strictEqual(await w.ready(ai, "or-x", "seer"), true); assert.strictEqual(asked, 4);       // OpenRouter by another door
   console.log("mindwaittest: waits for a local mind, never asks a paid one, and refuses half an answer");
