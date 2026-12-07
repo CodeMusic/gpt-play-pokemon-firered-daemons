@@ -185,6 +185,11 @@ state **correctly**, and move names, item names and the type chart as garbage.
 That is the worst failure available: it looks like it is working.
 `tools/gbasym.py` in the DAEMONS repo emits ours from the ELF on every run.
 
+## Running a playtest on a Mac
+
+`tools/mac_run.sh start | status | stop` (read its head) keeps a whole run in one folder that a restart does not clear,
+and starts it again from its newest savestate. It refuses `/tmp`: the 6 December run lived there, and went with it.
+
 ## Running it headless, off the tailnet
 
 DAEMONS T-50's first authorised run (2026-12-02) was played in a cloud container with no screen and no hub. What it
