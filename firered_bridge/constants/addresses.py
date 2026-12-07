@@ -459,7 +459,7 @@ OPTION_TEXT_SPEED_NAMES = ["SLOW", "MID", "FAST"]
 OPTION_BATTLE_SCENE_NAMES = ["ON", "OFF"]
 OPTION_BATTLE_STYLE_NAMES = ["SHIFT", "SET"]
 OPTION_SOUND_NAMES = ["MONO", "STEREO"]
-OPTION_BUTTON_MODE_NAMES = ["NORMAL", "LR", "L=A"]
+OPTION_BUTTON_MODE_NAMES = ["LR", "LR", "L=A"]  # T-179: no HELP mode; a saved 0 reads as LR
 
 # Option menu callbacks/tasks (option_menu.c)
 CB2_INIT_OPTION_MENU_ADDR = sym_addr("CB2_InitOptionMenu")
@@ -468,10 +468,14 @@ TASK_OPTION_MENU_FADEOUT_ADDR = sym_addr("Task_OptionMenu")
 # Live option menu state (option_menu.c: static EWRAM_DATA struct OptionMenu *sOptionMenuPtr)
 SOPTION_MENU_PTR_ADDR = sym_addr("sOptionMenuPtr")
 OPTION_MENU_OPTION_ARRAY_OFFSET = 0x00
-OPTION_MENU_CURSOR_POS_OFFSET = 0x0E
+#  DAEMONS: the game's OPTIONS has nine rows (FOLLOWER, T-18; WIRE, T-627), so option[] is nine u16s and cursorPos follows
+#  it at 0x12. Read at vanilla's 0x0E the "cursor" was WIRE's own value: the agent was shown the wrong row.
+OPTION_MENU_CURSOR_POS_OFFSET = 0x12
+OPTION_MENU_FOLLOWER_OFFSET = 0x0C  # 0 ON, 1 OFF
+OPTION_MENU_WIRE_OFFSET = 0x0E  # 0 OFF, 1 ON
 
 # Option menu items (for cursor position)
-OPTION_MENU_ITEMS = ["TEXT SPEED", "BATTLE SCENE", "BATTLE STYLE", "SOUND", "BUTTON MODE", "FRAME", "CANCEL"]
+OPTION_MENU_ITEMS = ["TEXT SPEED", "BATTLE SCENE", "BATTLE STYLE", "SOUND", "BUTTON MODE", "FRAME", "FOLLOWER", "WIRE", "CANCEL"]
 
 # Title screen main menu variants (main_menu.c enum)
 TITLE_MENU_VARIANT_NAMES = {
@@ -561,6 +565,12 @@ SMARTINFO_ADDR = sym_addr("sShopData", size=0x1C)
 SHOP_MENU_ACTIONS_BUY_SELL_QUIT_ADDR = sym_addr("sShopMenuActions_BuySellQuit")
 SHOP_MENU_ACTIONS_BUY_QUIT_ADDR = sym_addr("sShopMenuActions_BuyQuit")
 SSHOPDATA_PTR_ADDR = sym_addr("sShopData")
+#  DAEMONS T-399: BUY is two lists -- the kinds a counter sells, then one kind's name over its items, BACK last on both.
+#  The rows as they stand on screen are the game's own ListMenuItem array {const u8 *label; s32 index}, sShopRowCount long.
+SSHOP_ROWS_PTR_ADDR = sym_addr("sShopMenuListMenu")
+SSHOP_ROW_COUNT_ADDR = sym_addr("sShopRowCount")
+SSHOP_CATEGORY_DESCS_ADDR = sym_addr("sShopCategoryDescs")
+SHOP_INDEX_CATEGORY = 0x4000  # a row on the list of kinds is this + its kind; an item is its id; BACK -2; the header -3
 GITEMS_ADDR = sym_addr("gItems")
 GTEXT_QUIT_SHOPPING_ADDR = sym_addr("gText_QuitShopping")
 GTEXT_CANCEL2_ADDR = sym_addr("gText_Cancel7")
@@ -636,8 +646,9 @@ GPARTY_MENU_SLOTID_OFFSET = 0x09  # s8
 # struct PartyMenuInternal offsets (pokefirered/src/party_menu.c)
 PARTY_MENU_INTERNAL_FLAGS_OFFSET = 0x08  # bitfields, chooseHalf is bit0
 PARTY_MENU_INTERNAL_WINDOWIDS_OFFSET = 0x0C  # windowId[3]
-PARTY_MENU_INTERNAL_ACTIONS_OFFSET = 0x0F  # actions[8]
-PARTY_MENU_INTERNAL_NUMACTIONS_OFFSET = 0x17  # u8
+PARTY_MENU_INTERNAL_ACTIONS_OFFSET = 0x0F  # actions[9]
+PARTY_MENU_INTERNAL_MAX_ACTIONS = 9
+PARTY_MENU_INTERNAL_NUMACTIONS_OFFSET = 0x18  # u8. DAEMONS T-358 made it nine actions (AWAY); vanilla's eight put this at 0x17
 
 # struct Item offsets (pokefirered/include/item.h). sizeof(struct Item) = 0x2C.
 ITEM_STRUCT_SIZE = 0x2C

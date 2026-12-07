@@ -73,4 +73,6 @@ EMOJI_NAMES = {
     0x45: 'ARROW_DOWN',
     0x46: 'ARROW_LEFT',
     0x47: 'ARROW_RIGHT',
+    0x48: 'MUSHROOM',
+    0x49: 'SPOON',
 }

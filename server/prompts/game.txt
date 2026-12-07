@@ -341,8 +341,8 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   The Reading Room's **ATTENDANT** wishes she could read one book the room has never held -- the GUIDE. Bring it to
   her once you have it.
 * **The GUIDE** (*The Programmer's Guide to the Human Mind*) sits on a bookshelf on **ONE ISLAND**. Read it.
-* **The islands speak in pictures.** On ONE ISLAND people's lines are written in small pictures, not letters (names
-  stay letters). Your text shows each picture as its name in brackets, e.g. `[ME] [SUN] [ARROW_LEFT]`: read them as a
+* **The islands speak in pictures.** On all seven islands the islanders' lines are written in small pictures, not
+  letters (names stay letters; visitors from the mainland, and anything that explains a rule, still speak in words). Your text shows each picture as its name in brackets, e.g. `[ME] [SUN] [ARROW_LEFT]`: read them as a
   sentence of pictures, not as an error. At each island grove's fir a line is carved in the mirror alphabet.
 * **THE SHADOW BOOK** (*THE SPELL LEFT RUNNING*) lies in a ball on DAEMON TOWER's top floor, where INIT knelt, once he
   has gone home. Take it and read it from the POOL; it is a book, not a quest.
@@ -415,13 +415,16 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   on a holiday, the banner plays that month's note); the day can bring a gift (at a CHECKPOINT, from MOM, or in the sand), a
   line for the NOTEBOOK's THE YEAR, other lights in the sky, and a few daemons who turn up more that day. Some days are
   quiet ones and are kept quiet. Never required; take a gift if one is offered.
-* **Colour is trust.** A daemon newly with you looks washed out, nearly grey, and its colour fills in as its friendship
-  with you grows (walk with it in your party, level it up, keep it from HALTING). It is not a status and changes nothing in battle. CORPUS's
-  daemons are always grey.
+* **Colour is its song.** A daemon newly with you looks washed out, and its colours come in as it learns its song, by
+  gaining experience -- its picture, its party icon and your follower alike. It is not a status and changes nothing in
+  battle. CORPUS's daemons are always grey.
 * **Your follower.** Your lead daemon -- the first in your party that is not HALTED, AWAY or an egg -- walks one step
   behind you. Turn to face it and press A to hear how it is; now and then a small picture rises over its head: its
   mood. It blocks nothing, no one battles it, and it is not a person -- it is never in your NPC list. It goes into the
   healing machine with the rest of the party. OPTIONS can switch it off; leave it on.
+* **THE WIRE.** A crow on BLANCHE TOWN's telephone pole, THE LINEMAN, offers to connect a wire; OPTIONS has the same
+  switch (WIRE). With nothing listening at the other end, people say what they always say, so either answer is fine and
+  nothing waits on it. The **TELEPHONE** on the table at home has no tone until it is connected.
 * **Feelings.** Every daemon has a mood the game shows but never names: the picture over your follower, what it says
   when you talk to it, and a **fourth SUMMARY page** (R from KNOWN ROUTINES) that plots it on a grid with no labels.
   Play moves it -- winning together, a RECOVER or a RESTART, walking in the party lift it; losing, HALTING and long

@@ -1071,14 +1071,16 @@ def get_option_menu_state(callback2: Optional[int] = None, tasks_raw: Optional[b
         live_button_mode: Optional[int] = None
         live_frame_type: Optional[int] = None
         live_cursor_pos: Optional[int] = None
+        live_follower_off: Optional[int] = None
+        live_wire_on: Optional[int] = None
 
         if SOPTION_MENU_PTR_ADDR:
             option_ptr = int(mgba_read32(SOPTION_MENU_PTR_ADDR))
             if 0x02000000 <= option_ptr <= 0x0203FFFF:
                 try:
                     # struct OptionMenu:
-                    #   0x00 u16 option[7]
-                    #   0x0E u16 cursorPos
+                    #   0x00 u16 option[9]
+                    #   0x12 u16 cursorPos
                     raw = mgba_read_range_bytes(
                         option_ptr + OPTION_MENU_OPTION_ARRAY_OFFSET,
                         OPTION_MENU_CURSOR_POS_OFFSET + 2,
@@ -1088,8 +1090,10 @@ def get_option_menu_state(callback2: Optional[int] = None, tasks_raw: Optional[b
                         live_battle_scene_off = int(_u16le_from(raw, 0x02))
                         live_battle_style = int(_u16le_from(raw, 0x04))
                         live_sound = int(_u16le_from(raw, 0x06))
-                        live_button_mode = int(_u16le_from(raw, 0x08))
+                        live_button_mode = int(_u16le_from(raw, 0x08)) + 1  # T-179: the menu offers LR, L=A; saved as 1, 2
                         live_frame_type = int(_u16le_from(raw, 0x0A))
+                        live_follower_off = int(_u16le_from(raw, OPTION_MENU_FOLLOWER_OFFSET))
+                        live_wire_on = int(_u16le_from(raw, OPTION_MENU_WIRE_OFFSET))
                         live_cursor_pos = int(_u16le_from(raw, OPTION_MENU_CURSOR_POS_OFFSET))
                 except Exception:
                     pass
@@ -1121,7 +1125,7 @@ def get_option_menu_state(callback2: Optional[int] = None, tasks_raw: Optional[b
         battle_scene_name = OPTION_BATTLE_SCENE_NAMES[battle_scene_idx] if battle_scene_idx < 2 else "ON"
         battle_style_name = OPTION_BATTLE_STYLE_NAMES[battle_style_idx] if battle_style_idx < 2 else "SHIFT"
         sound_name = OPTION_SOUND_NAMES[sound_idx] if sound_idx < 2 else "MONO"
-        button_mode_name = OPTION_BUTTON_MODE_NAMES[button_mode_idx] if button_mode_idx < 3 else "NORMAL"
+        button_mode_name = OPTION_BUTTON_MODE_NAMES[button_mode_idx] if button_mode_idx < 3 else "LR"
 
         cursor_pos = live_cursor_pos if live_cursor_pos is not None else 0
         if live_cursor_pos is None and tasks_raw is not None:
@@ -1166,6 +1170,8 @@ def get_option_menu_state(callback2: Optional[int] = None, tasks_raw: Optional[b
             "sound": sound_name,
             "buttonMode": button_mode_name,
             "frameType": frame_type_idx + 1,
+            **({} if live_follower_off is None else {"follower": "OFF" if live_follower_off else "ON"}),
+            **({} if live_wire_on is None else {"wire": "ON" if live_wire_on else "OFF"}),
         }
     except Exception:
         return None
@@ -2700,10 +2706,6 @@ def _read_item_description_from_gitems(item_id: int, max_len: int = 200) -> str:
         return ""
 
 
-def _read_shop_cancel_text() -> str:
-    return _read_gba_cstring(GTEXT_CANCEL2_ADDR, 32) or "CANCEL"
-
-
 def _read_shop_quit_shopping_text() -> str:
     return _read_gba_cstring(GTEXT_QUIT_SHOPPING_ADDR, 128) or "Quit shopping."
 
@@ -2813,63 +2815,58 @@ def get_shop_buy_menu_state(callback2: Optional[int] = None, tasks_raw: Optional
         if items_showed <= 0 or items_showed > 20:
             items_showed = 8
 
-        item_list_ptr = int(mgba_read32(shop_data_ptr + SMARTINFO_ITEMLIST_PTR_OFFSET))
         shop_item_count = int(mgba_read16(shop_data_ptr + SMARTINFO_ITEMCOUNT_OFFSET))
         mart_type = int(mgba_read16(shop_data_ptr + SMARTINFO_MARTTYPE_OFFSET)) & int(SMARTINFO_MARTTYPE_MASK)
 
-        total_entries = shop_item_count + 1  # + CANCEL
-        if total_entries <= 0 or total_entries > 1024:
+        #  DAEMONS T-399: the rows are the list the game is drawing (the kinds, or one kind's items), not sShopData's
+        #  whole stock, which is never on screen as one list but under ALL.
+        rows_ptr = int(mgba_read32(SSHOP_ROWS_PTR_ADDR))
+        total_entries = int(mgba_read16(SSHOP_ROW_COUNT_ADDR))
+        if rows_ptr == 0 or total_entries <= 0 or total_entries > 256:
             return None
 
-        selected_index = scroll_offset + selected_row
-        if selected_index < 0:
-            selected_index = 0
-        if selected_index >= total_entries:
-            selected_index = total_entries - 1
-
-        start = max(0, scroll_offset)
+        selected_index = max(0, min(scroll_offset + selected_row, total_entries - 1))
+        start = max(0, min(scroll_offset, total_entries - 1))
         end = min(total_entries, start + items_showed)
+        rows_raw = mgba_read_range_bytes(rows_ptr, total_entries * 8)
 
         entries: List[Dict[str, Any]] = []
         options: List[str] = []
+        picking_kind = False
 
-        for idx in range(start, end):
-            is_cancel = idx == shop_item_count
-            entry: Dict[str, Any] = {"index": int(idx), "isCancel": bool(is_cancel)}
-            if is_cancel:
-                name = _read_shop_cancel_text()
-                entry.update({"id": None, "name": name, "price": None})
-                label = name
-            else:
-                if item_list_ptr == 0:
-                    return None
-                entry_id = int(mgba_read16(item_list_ptr + (idx * 2)))
-                entry["id"] = entry_id
-                if mart_type == 0:
-                    name = _read_item_name_from_gitems(entry_id) or f"ITEM_{entry_id}"
-                    price = _read_item_price_from_gitems(entry_id)
-                    entry.update({"name": name, "price": int(price)})
-                    label = f"{name} ₽{price}"
-                else:
-                    # Decorations/etc. not yet decoded from ROM tables; provide a safe fallback.
-                    name = f"ITEM_{entry_id}"
-                    entry.update({"name": name, "price": None})
-                    label = name
-
+        for idx in range(total_entries):
+            index = int(_u32le_from(rows_raw, idx * 8 + 4))
+            if SHOP_INDEX_CATEGORY <= index < 0x8000:
+                picking_kind = True
+            if not start <= idx < end:
+                continue
+            label = _read_gba_cstring(int(_u32le_from(rows_raw, idx * 8)), 32).strip()
+            is_cancel = index == 0xFFFFFFFE
+            entry: Dict[str, Any] = {"index": int(idx), "isCancel": is_cancel, "id": None, "name": label, "price": None}
+            if SHOP_INDEX_CATEGORY <= index < 0x8000:
+                entry["category"] = index - SHOP_INDEX_CATEGORY
+            elif index == 0xFFFFFFFD:
+                entry["isHeader"] = True  # the kind's name over its items: the cursor never rests on it
+                label = f"[{label}]"
+            elif not is_cancel:
+                name = _read_item_name_from_gitems(index) or label or f"ITEM_{index}"
+                price = int(_read_item_price_from_gitems(index))
+                entry.update({"id": index, "name": name, "price": price})
+                label = f"{name} ₽{price}"
             entries.append(entry)
             options.append(label)
 
-        # Selected item description
+        # What the box below says of the selected row
         selected_description = ""
-        selected_entry: Optional[Dict[str, Any]] = None
         if start <= selected_index < end:
             selected_entry = entries[selected_index - start]
-        if selected_entry is not None:
-            if selected_entry.get("isCancel"):
-                selected_description = _read_shop_quit_shopping_text()
-            else:
-                item_id = int(selected_entry.get("id") or 0)
-                selected_description = _read_item_description_from_gitems(item_id, 200)
+            if selected_entry["isCancel"]:
+                selected_description = _read_shop_quit_shopping_text() if picking_kind else "Back to the kinds of thing this counter sells."
+            elif "category" in selected_entry:
+                desc_ptr = int(mgba_read32(SSHOP_CATEGORY_DESCS_ADDR + selected_entry["category"] * 4))
+                selected_description = _read_gba_cstring(desc_ptr, 120)
+            elif selected_entry["id"] is not None:
+                selected_description = _read_item_description_from_gitems(int(selected_entry["id"]), 200)
 
         money = int(get_player_money())
 
@@ -2923,6 +2920,7 @@ def get_shop_buy_menu_state(callback2: Optional[int] = None, tasks_raw: Optional
             "type": "shopBuyMenu",
             "taskId": int(task_id),
             "mode": mode,
+            "list": "kinds" if picking_kind else "items",
             "martType": int(mart_type),
             "money": money,
             "totalCost": int(total_cost),
@@ -2966,15 +2964,15 @@ def get_party_action_menu_state(
         if internal_ptr == 0:
             return None
 
-        # Read windowId[0], actions[8], and numActions in one call.
-        internal = mgba_read_range_bytes(internal_ptr + PARTY_MENU_INTERNAL_WINDOWIDS_OFFSET, 0x0C)
+        # Read windowId[0], actions[9], and numActions in one call.
+        internal = mgba_read_range_bytes(internal_ptr + PARTY_MENU_INTERNAL_WINDOWIDS_OFFSET, 0x0D)
         window_id = int(_u8_from(internal, 0))
         if window_id == WINDOW_NONE:
             return None
 
         rel_num_actions = int(PARTY_MENU_INTERNAL_NUMACTIONS_OFFSET - PARTY_MENU_INTERNAL_WINDOWIDS_OFFSET)
         num_actions = int(_u8_from(internal, rel_num_actions))
-        if num_actions <= 0 or num_actions > 8:
+        if num_actions <= 0 or num_actions > PARTY_MENU_INTERNAL_MAX_ACTIONS:
             return None
 
         rel_actions = int(PARTY_MENU_INTERNAL_ACTIONS_OFFSET - PARTY_MENU_INTERNAL_WINDOWIDS_OFFSET)
