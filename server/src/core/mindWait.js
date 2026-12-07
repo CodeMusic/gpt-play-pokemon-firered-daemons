@@ -15,7 +15,7 @@ function isLocal(mind) { return /^(seer|tiiny|mind:(seer|tiiny|other))$/.test(St
 //  True when the turn may begin. False means: wait `EVERY_MS` and come round again (so a pause, or a mind changed from
 //  the dashboard, is noticed while waiting).
 async function ready(openai, model, mind = process.env.DAEMONS_MIND_RESOLVED) {
-  if (!doubted || !isLocal(mind)) return true;
+  if (!doubted || !isLocal(mind) || /^or-/.test(model)) return true;   // an or- name is OpenRouter's, whoever passes it on
   try {
     await openai.responses.create({ model, input: [{ role: "user", content: [{ type: "input_text", text: "Say ok." }] }],
       max_output_tokens: 5, stream: false }, { timeout: 120000, maxRetries: 0 });

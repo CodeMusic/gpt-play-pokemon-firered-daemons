@@ -148,7 +148,7 @@ function asSeer(why) {
            pathModel: pathModelFor("seer"), api: "chat", store: false,
            //  T-800: NO STAND-IN. With the Tiiny unplugged LiteLLM answered as tiiny-35b with gemma-3-4b, whose every tool
            //  call was empty, and turns were counted that did nothing. Refused, the loop waits and asks again.
-           chatExtra: { disable_fallbacks: true } };
+           chatExtra: { disable_fallbacks: true }, noFallback: true, stream: false };
 }
 
 //  Where an OpenRouter key would come from, without reading it out: the environment, this machine's setting, or none
@@ -275,7 +275,12 @@ function exportMind(m) {
   //  T-50 (2026-12-02): a DAEMONS_CHAT_EXTRA set before the harness starts wins over the mind's own. The DeepInfra pin
   //  above failed OpenRouter's tool-compatibility filter on the day of the first authorised run, so the run was
   //  started with {"provider":{"require_parameters":true}}: any provider that takes tools, none that silently drops them.
-  process.env.DAEMONS_CHAT_EXTRA = PRESET_CHAT_EXTRA || (m.chatExtra ? JSON.stringify(m.chatExtra) : "");
+  let preset = PRESET_CHAT_EXTRA;
+  if (preset && m.noFallback) {   // T-802: whatever was preset, seer is never asked for a stand-in
+    try { preset = JSON.stringify({ ...JSON.parse(preset), ...m.chatExtra }); } catch { preset = ""; }
+  }
+  process.env.DAEMONS_CHAT_EXTRA = preset || (m.chatExtra ? JSON.stringify(m.chatExtra) : "");
+  process.env.DAEMONS_CHAT_STREAM = m.stream === false ? "0" : "1";
   process.env.DAEMONS_THINK_SWITCH = m.thinkSwitch === false ? "0" : "1";
   process.env.DAEMONS_MIND_RESOLVED = m.mind;
   console.log(`[mind] ${m.mind}: ${m.model} at ${m.baseURL} (${m.api}) -- ${m.why}${m.apiKey ? "" : "; NO KEY FOUND"}`);

@@ -129,6 +129,7 @@ async function gameLoop() {
             await new Promise((resolve) => setTimeout(resolve, mindWait.EVERY_MS));
             continue;
         }
+        if (state.paused) continue;   // pressed while the mind was being asked
         const loopStartTime = Date.now(); // track per-iteration timing across try/catch/finally
         try {
             // <<< ADDED YIELD >>>
