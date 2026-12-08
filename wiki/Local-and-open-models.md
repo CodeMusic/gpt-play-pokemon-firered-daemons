@@ -46,6 +46,16 @@ and `./bindDaemons.sh --ai --model NAME` picks a model by the name it has there 
 **`DAEMONS_DUMP_INPUT`** writes the exact request body of each turn to a file, which is the first thing to read when a
 proxy refuses one.
 
+## When the mind goes away
+
+A local model gets unplugged, and a proxy in front of it may quietly answer with another one. Here LiteLLM put a much
+smaller model in the Tiiny's place: every tool call came back empty, and 25 turns were counted that did nothing. So:
+
+- **No stand-in.** Asked through seer, the proxy is told not to substitute another model.
+- **No turn begins until the mind answers.** A local mind is asked for one word at the start and after any error, every
+  30 seconds until it replies ([`mindWait.js`](https://github.com/CodeMusic/gpt-play-pokemon-firered-daemons/blob/context-content/server/src/core/mindWait.js)). The paid mind is never asked this way.
+- **A whole answer, or none.** Seer's answers are not streamed, because the proxy reported a broken stream as finished.
+
 ## Which models
 
 What has been played on it, through LiteLLM: qwen3-vl-8b served by LM Studio, which tool-calls well when the tools are

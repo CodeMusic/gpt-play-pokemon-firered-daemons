@@ -57,6 +57,23 @@ Or use **File -> Load script...**, which on macOS is in the screen's menu bar wh
 The window reports the socket server listening on port 8888 (or the next free one). The script lives as long as the
 emulator does, so the window can be closed afterwards. Once per mGBA launch, and `--ai` relaunches mGBA every time.
 
+## A long playtest on a Mac
+
+[`tools/mac_run.sh`](https://github.com/CodeMusic/gpt-play-pokemon-firered-daemons/blob/context-content/tools/mac_run.sh) keeps one whole run in one folder, which a restart of the Mac does not clear.
+It needs mGBA 0.11, whose `--script` loads the Lua script by itself.
+
+```sh
+export RUN=~/playtests/first       # any folder but a temporary one
+tools/mac_run.sh start             # begin, or resume from the newest savestate
+tools/mac_run.sh status            # the turn it is on, and what is running
+tools/mac_run.sh stop
+```
+
+Before the first `start`, the folder must hold `content.gba` (a copy of the ROM), `pokefirered.sym` made from the same
+build, and the `pokefirered.sym.rom.sha1` that `gbasym.py` writes beside it. `start` refuses symbols made for another
+ROM. It saves the game's state every minute and stops at `CAP` turns, 700 unless you set it. **Only the two free minds
+start here**, `DAEMONS_MIND=seer` (the default) and `tiiny`.
+
 ## By hand, without DAEMONS
 
 Clad3815's own steps still work ([README](https://github.com/CodeMusic/gpt-play-pokemon-firered-daemons#readme)), with
@@ -95,5 +112,6 @@ with no notes, and its prompt says so: it is told its objectives may be stale an
 | the agent logs `ECONNREFUSED` on :8000 | the bridge crashed: read `ai/logs/bridge.log` (a missing Python module kills it on import) |
 | the bridge reports `403 Forbidden` | mGBA is not running, or the Lua script was not loaded: the bridge fell back to mGBA's HTTP interface and nothing answered |
 | unsure which | `lsof -nP -iTCP:8888 -sTCP:LISTEN` -- if mGBA holds 8888, the script is running |
+| the agent logs `[mind] seer is not answering` | the mind is off or unplugged. Nothing is lost: it asks again every 30 seconds and begins no turn until it answers ([Local and open models](Local-and-open-models)) |
 | the first model call 404s | the endpoint does not serve `/v1/responses` ([Local and open models](Local-and-open-models)) |
 | a new bridge dies on bind | a previous run still holds :8000: `./bindDaemons.sh --stop` |

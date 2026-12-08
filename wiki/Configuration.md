@@ -17,7 +17,7 @@ the agent's are read in
 |---|---|---|
 | `mind` (the default) | whatever mind the companion's hub is using, if it is well -- the harness asks the hub (`GET /api/talk/settings` on daemons-hearth, over ssh) and plays on that; today it is the Tiiny, through LiteLLM. If the hub cannot be asked, the Tiiny directly; then seer. Never OpenRouter | chat completions |
 | `tiiny` | the Tiiny on the desk, directly (`http://openai.api.tiiny/v1`) | chat completions |
-| `seer` | the local cloud: LiteLLM on roverbyteseer:4000 (`tiiny-35b`, `tiiny-9b` and the rest of its names) | chat completions |
+| `seer` | the local cloud: LiteLLM on roverbyteseer:4000 (`tiiny-35b`, `tiiny-9b` and the rest of its names), never with another model in its place | chat completions |
 | `openrouter` | hosted open models through LiteLLM's `or-*` names (`or-muse-glimmer` by default). **Paid**: never chosen for you | the Responses API, `store` off |
 
 **`DAEMONS_TIINY_MODEL`** picks the model on a Tiiny mind: `35b` (Qwen3.6-35B-A3B, the default and the measured
