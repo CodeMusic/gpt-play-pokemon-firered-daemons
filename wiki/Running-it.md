@@ -113,5 +113,6 @@ with no notes, and its prompt says so: it is told its objectives may be stale an
 | the bridge reports `403 Forbidden` | mGBA is not running, or the Lua script was not loaded: the bridge fell back to mGBA's HTTP interface and nothing answered |
 | unsure which | `lsof -nP -iTCP:8888 -sTCP:LISTEN` -- if mGBA holds 8888, the script is running |
 | the agent logs `[mind] seer is not answering` | the mind is off or unplugged. Nothing is lost: it asks again every 30 seconds and begins no turn until it answers ([Local and open models](Local-and-open-models)) |
+| the agent walks the same ground for many turns | `grep '\[stall\]' agent.log`: `asked` is each time it was told to use `path_to_location`; `a battle restarted the count` is wild battles keeping it from being told |
 | the first model call 404s | the endpoint does not serve `/v1/responses` ([Local and open models](Local-and-open-models)) |
 | a new bridge dies on bind | a previous run still holds :8000: `./bindDaemons.sh --stop` |

@@ -31,10 +31,11 @@ changed since it last reflected, in words; memory; the self-model, the last drea
 ([Its inner life](Its-inner-life)); the markers; the tiles on screen and the explored map.
 
 Then, only when the moment calls for it: a note that the game is already underway and the objectives may be stale; a
-note that a person had the controls; a line from the backchannel; a suggestion to `consult` when it is stuck; a
-suggestion to save a `tips_` memory after something worth learning from; a playtest question; a request to `reflect`;
-a reminder that the last self-critique is a hypothesis. Before a save is loaded, the prompt says only that the game has
-not started and that it should press a button.
+note that a person had the controls; a line from the backchannel; a suggestion to `consult` when it is stuck; a note,
+after a dozen turns on one map with nothing new seen, to ask `path_to_location` (each one logged as `[stall] asked`);
+a suggestion to save a `tips_` memory after something worth learning from; a playtest question; a request to
+`reflect`; a reminder that the last self-critique is a hypothesis. Before a save is loaded, the prompt says only that
+the game has not started and that it should press a button.
 
 ## The tools
 
