@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-//  T-760: check the stall watch (src/core/stall.js) turn by turn, without an emulator. Run: node server/tools/stalltest.js
+//  T-760: check the stall watch (src/core/stall.js) turn by turn, without an emulator. Run: node server/tools/stalltest.js (T-832: and its log lines)
 const assert = require("assert");
 const stall = require("../src/core/stall");
+stall.setLogger(() => {});   // case 6 reads the lines
 
 function frame({ map = "3-19", name = "ROUTE1", seen = 40, battle = false } = {}) {
     const grid = [Array.from({ length: 50 }, (_, i) => (i < seen ? 1 : null))];
@@ -46,5 +47,21 @@ const text = stall.formatForPrompt({ mapName: "ROUTE1", turns: 12 });
 assert.ok(/ROUTE1 for 12 turns/.test(text) && /path_to_location/.test(text) && /<going_nowhere>/.test(text));
 assert.strictEqual(stall.formatForPrompt(null), "");
 assert.strictEqual(stall.exploredCount({ grid: [[1, null, 2], [null]] }), 2);
+
+//  6. T-832: each ask is one log line, and a battle that breaks a count already halfway there is another.
+const lines = [];
+stall.setLogger((l) => lines.push(l));
+s = {};
+asked = run(s, 0, 30, (step) => frame({ battle: step >= 8 && step <= 9 }));
+assert.deepStrictEqual(asked, [21], `battle at 8: asked at ${asked}`);
+assert.deepStrictEqual(lines, [
+    "INFO: [stall] a battle restarted the count on ROUTE1 after 8 quiet turns (T-760)",
+    "INFO: [stall] asked: going_nowhere on ROUTE1, 12 quiet turns, 12 with nothing new seen (T-760)",
+], lines.join("\n"));
+lines.length = 0;
+s = {};
+run(s, 0, 11, (step) => frame({ battle: step === 3 }));   // under half the count: not worth a line
+assert.deepStrictEqual(lines, []);
+stall.setLogger((l) => console.log(l));
 
 console.log("stalltest: the stall watch asks when it should, and only then");

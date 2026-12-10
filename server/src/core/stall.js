@@ -9,9 +9,17 @@
 //  mood: the same map, no tile of it newly seen, no path asked for, for STALL_TURNS turns. A battle is not a stall
 //  (the map cannot grow during one), so it restarts the count; so does a new map, a newly seen tile, or a
 //  path_to_location call. Asked once, then not again for NUDGE_GAP turns, answered or not.
+//
+//  T-832: the nudge goes into the prompt and nowhere else, so the 10 December run could not show whether it fired in
+//  164 turns lost on Route 1. Each ask is now one log line, and so is a battle that restarts a count already halfway
+//  there (a quiet stretch in tall grass is mostly that).
 
 const STALL_TURNS = 12;
 const NUDGE_GAP = 25;
+
+let log = (line) => console.log(line);
+/** For the test: where the log lines go. */
+function setLogger(fn) { log = fn; }
 
 function exploredCount(minimap) {
     const grid = minimap && Array.isArray(minimap.grid) ? minimap.grid : null;
@@ -33,17 +41,26 @@ function observe(state, gameDataJson, step) {
     const now = Number(step) || 0;
     const s = state.stall || (state.stall = { mapId: null, explored: null, since: now, lastPath: -Infinity, lastNudge: -Infinity });
 
+    if (inBattle && mapId != null && mapId === s.mapId) {
+        const had = quietTurns(s, now);
+        if (had >= STALL_TURNS / 2) log(`INFO: [stall] a battle restarted the count on ${pos.map_name || mapId} after ${had} quiet turns (T-760)`);
+    }
     if (inBattle || mapId == null || explored == null || mapId !== s.mapId || explored > (s.explored ?? -1)) {
         s.mapId = mapId;
         s.explored = explored;
         s.since = now;
         return null;
     }
-    const quiet = now - Math.max(s.since, Number.isFinite(s.lastPath) ? s.lastPath : -Infinity);
+    const quiet = quietTurns(s, now);
     if (quiet < STALL_TURNS || now - s.lastNudge < NUDGE_GAP) return null;
     s.lastNudge = now;
     state.stallNudge = { mapName: String(pos.map_name || mapId), turns: now - s.since };
+    log(`INFO: [stall] asked: going_nowhere on ${state.stallNudge.mapName}, ${quiet} quiet turns, ${state.stallNudge.turns} with nothing new seen (T-760)`);
     return state.stallNudge;
+}
+
+function quietTurns(s, now) {
+    return now - Math.max(s.since, Number.isFinite(s.lastPath) ? s.lastPath : -Infinity);
 }
 
 /** tools.js calls this when path_to_location is used, so asking the pathfinder is never taken for a stall. */
@@ -68,4 +85,4 @@ already knows that; let it find the gap.
 </going_nowhere>`;
 }
 
-module.exports = { observe, pathAsked, formatForPrompt, exploredCount, STALL_TURNS, NUDGE_GAP };
+module.exports = { observe, setLogger, pathAsked, formatForPrompt, exploredCount, STALL_TURNS, NUDGE_GAP };
