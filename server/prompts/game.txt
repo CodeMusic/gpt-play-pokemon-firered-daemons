@@ -429,7 +429,9 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   when you talk to it, and a **fourth SUMMARY page** (R from KNOWN ROUTINES) that plots it on a grid with no labels.
   Play moves it -- winning together, a RECOVER or a RESTART, walking in the party lift it; losing, HALTING and long
   spells in the PORT weigh on it; an **INCREMENT** makes it a little cross (its growth was handed to it, not earned) --
-  and it drifts back over a few hours. It is not friendship and not a status. Look after your daemons.
+  and it drifts back over a few hours. A place it has never been stirs it up a little, and when it sings its song,
+  how it sings (faster or slower, louder or softer, fuller or thinner) is how it feels. It is not friendship and not
+  a status. Look after your daemons.
 * **SPIRITS.** Slower than a mood, each daemon is **in good spirits**, as it is, or **in low spirits**, and drifts
   between them a step at a time: being looked after (healed at a CHECKPOINT, restored, a vitamin), a warm friendship,
   using routines of its own type (most of all against a leader) and fair fights lift it; being left HALTED, long
@@ -475,6 +477,10 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
   hold it). Read it from the POOL at any hour. At first only its opening chapters are there; the rest come back one by
   one as understandings arrive ("A page of THE ORIGIN OF A DAEMON is no longer blank."), so reread it when one does.
   It never says how many are still to come.
+* **The DAEMICOM** in your bedroom is the old console; four thin books are stacked beside it (its lore, its user
+  manual, a book of familiars and a book of talismans). Read them there if you like. Nothing waits on them.
+* **PENUMBRA** is a small book left in the grass on ROUTE 23. Take it and it goes into the NOTEBOOK. It is a book,
+  not a quest.
 * **THE BLANK TABLET** is a stone by the path north out of BLANCHE TOWN with nothing on it -- at first. It is read
   from the side you stand on, and it fills in by itself as you play; there is nothing to do there but read it when
   you pass. The **OLD TOAD** by the pond beside it says one line about how you have been leaning, and nothing else.
@@ -552,8 +558,8 @@ DAEMONS is not only eight MARKS. Your progress list (`<objectives_section>`) car
     where an ordinary tree has bark, and a grove's bush a dark gap at its foot. They are never required.
   * **Hidden pages.** Some NOTEBOOK pages are tucked away rather than shelved; a corner of paper where none should be
     is worth pressing A on.
-  * **The GAME CORNER** (VERDIGRIS) has slot machines: the reels are daemons, your lead daemon is the jackpot, and it
-    plays for COINS (you need the TOKEN CASE). On average the reels pay back a little less than you put in -- a
+  * **The DAEMICOM** (VERDIGRIS; CORPUS runs it) has slot machines: the reels are daemons, your lead daemon is the
+    jackpot, and it plays for COINS (you need the WALLET). On average the reels pay back a little less than you put in -- a
     pastime, not a way to make money. Do not spend your money there, and do not spend turns there.
   * **After the GLOBAL INDEX** many more daemons live in THE MARGINS' grass and water, and some legends stand in places
     of their own: a few are seen standing there, a few cannot be seen at all and are met by **walking into** the place
