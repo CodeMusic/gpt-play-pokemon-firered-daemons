@@ -34,6 +34,7 @@ if load_dotenv is not None:
 
 from firered_bridge.game_data import ensure_game_data_loaded
 from firered_bridge import game_data
+from firered_bridge import savestate
 from firered_bridge.game_state import (
     build_full_state,
     build_input_trace_state,
@@ -878,10 +879,20 @@ def _maybe_backup_savestate() -> Dict[str, Any]:
 
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         raw_path = backup_dir / f"savestate_{timestamp}.ss0"
-        mgba_path = _to_mgba_host_path(raw_path)
-
-        resp = mgba_save_state_file(mgba_path)
-        ok = bool(resp.get("ok")) and _wait_for_file_ready(raw_path, timeout_s=2.5)
+        # T-819: written under a name nothing resumes from, and given its own only once whole.
+        part_path = backup_dir / "savestate.part"
+        resp = {}
+        try:
+            part_path.unlink(missing_ok=True)   # one left by a stop would look ready at once
+            resp = mgba_save_state_file(_to_mgba_host_path(part_path))
+            ok = bool(resp.get("ok")) and _wait_for_file_ready(part_path, timeout_s=2.5)
+            bad = savestate.problem(part_path) if ok else None
+            if bad:
+                ok, resp = False, {**resp, "error": f"Savestate {bad}"}
+            if ok:
+                os.replace(part_path, raw_path)
+        except OSError as exc:
+            ok, resp = False, {**resp, "error": f"Savestate not kept: {exc}"}
         info["created"] = True
         info["ok"] = bool(ok)
         info["path"] = str(raw_path)

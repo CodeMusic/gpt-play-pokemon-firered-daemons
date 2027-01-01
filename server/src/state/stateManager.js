@@ -3,6 +3,7 @@ const fs = require("fs").promises;
 const fsSync = require("fs");
 const path = require("path");
 const { config } = require("../config");
+const { writeFileWhole } = require("../utils/fileUtils");
 
 /**
  * Central in-memory state for the agent.
@@ -404,7 +405,7 @@ async function loadPersistentState() {
             done_on: null,
           }));
           await fs.mkdir(path.resolve(config.paths.baseDir, config.dataDir), { recursive: true });
-          await fs.writeFile(config.paths.progressStepsFile, JSON.stringify(initializedSteps, null, 2));
+          await writeFileWhole(config.paths.progressStepsFile, JSON.stringify(initializedSteps, null, 2));
           loadedSteps = initializedSteps;
           console.log(`Progress steps file created for this AI from template: ${config.paths.progressStepsFile}`);
         } else {
@@ -489,7 +490,7 @@ async function loadPersistentState() {
 
     // Ensure the all_summaries file exists so data sync doesn't spam failures on a fresh run.
     if (!fsSync.existsSync(config.paths.allSummariesSaveFile)) {
-      await fs.writeFile(config.paths.allSummariesSaveFile, JSON.stringify(state.allSummaries, null, 2));
+      await writeFileWhole(config.paths.allSummariesSaveFile, JSON.stringify(state.allSummaries, null, 2));
     }
   } catch (e) {
     console.warn("Failed to ensure dataDir exists:", e);
@@ -498,23 +499,23 @@ async function loadPersistentState() {
 
 async function savePersistentState() {
   try {
-    await fs.writeFile(config.paths.historySaveFile, JSON.stringify(state.history, null, 2));
-    await fs.writeFile(config.paths.memorySaveFile, JSON.stringify(state.memory, null, 2));
-    await fs.writeFile(config.paths.objectivesSaveFile, JSON.stringify(state.objectives, null, 2));
-    await fs.writeFile(config.paths.markersSaveFile, JSON.stringify(state.markers, null, 2));
-    await fs.writeFile(config.paths.countersSaveFile, JSON.stringify(state.counters, null, 2));
-    await fs.writeFile(config.paths.badgesSaveFile, JSON.stringify(state.badgeHistory, null, 2));
-    await fs.writeFile(config.paths.mapVisitsSaveFile, JSON.stringify(state.mapVisitHistory, null, 2));
-    await fs.writeFile(config.paths.summariesSaveFile, JSON.stringify(state.summaries, null, 2));
-    await fs.writeFile(config.paths.asidesSaveFile, JSON.stringify(state.asides, null, 2));
-    await fs.writeFile(config.paths.selfModelSaveFile, JSON.stringify(state.selfModel, null, 2));
-    await fs.writeFile(config.paths.dreamsSaveFile, JSON.stringify(state.dreams, null, 2));
-    await fs.writeFile(config.paths.feelingsSaveFile, JSON.stringify(state.feelings, null, 2));
-    await fs.writeFile(config.paths.backchannelSaveFile, JSON.stringify(state.backchannel, null, 2));
-    await fs.writeFile(config.paths.playtestSaveFile, JSON.stringify(state.playtest, null, 2));
-    await fs.writeFile(config.paths.allSummariesSaveFile, JSON.stringify(state.allSummaries, null, 2));
-    await fs.writeFile(config.paths.progressStepsFile, JSON.stringify(state.progressSteps, null, 2));
-    await fs.writeFile(config.paths.lastVisitedMapsFile, JSON.stringify(state.lastVisitedMaps, null, 2));
+    await writeFileWhole(config.paths.historySaveFile, JSON.stringify(state.history, null, 2));
+    await writeFileWhole(config.paths.memorySaveFile, JSON.stringify(state.memory, null, 2));
+    await writeFileWhole(config.paths.objectivesSaveFile, JSON.stringify(state.objectives, null, 2));
+    await writeFileWhole(config.paths.markersSaveFile, JSON.stringify(state.markers, null, 2));
+    await writeFileWhole(config.paths.countersSaveFile, JSON.stringify(state.counters, null, 2));
+    await writeFileWhole(config.paths.badgesSaveFile, JSON.stringify(state.badgeHistory, null, 2));
+    await writeFileWhole(config.paths.mapVisitsSaveFile, JSON.stringify(state.mapVisitHistory, null, 2));
+    await writeFileWhole(config.paths.summariesSaveFile, JSON.stringify(state.summaries, null, 2));
+    await writeFileWhole(config.paths.asidesSaveFile, JSON.stringify(state.asides, null, 2));
+    await writeFileWhole(config.paths.selfModelSaveFile, JSON.stringify(state.selfModel, null, 2));
+    await writeFileWhole(config.paths.dreamsSaveFile, JSON.stringify(state.dreams, null, 2));
+    await writeFileWhole(config.paths.feelingsSaveFile, JSON.stringify(state.feelings, null, 2));
+    await writeFileWhole(config.paths.backchannelSaveFile, JSON.stringify(state.backchannel, null, 2));
+    await writeFileWhole(config.paths.playtestSaveFile, JSON.stringify(state.playtest, null, 2));
+    await writeFileWhole(config.paths.allSummariesSaveFile, JSON.stringify(state.allSummaries, null, 2));
+    await writeFileWhole(config.paths.progressStepsFile, JSON.stringify(state.progressSteps, null, 2));
+    await writeFileWhole(config.paths.lastVisitedMapsFile, JSON.stringify(state.lastVisitedMaps, null, 2));
   } catch (error) {
     console.error("Error saving persistent state:", error);
   }

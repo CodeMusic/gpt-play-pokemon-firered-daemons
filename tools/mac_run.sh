@@ -7,7 +7,7 @@
 # RUN must already hold content.gba, a COPY of the ROM and never the user's own, and pokefirered.sym beside the .rom.sha1
 # gbasym.py writes (DAEMONS: python3 tools/gbasym.py --write --out $RUN/pokefirered.sym, from the build that made the ROM).
 # The rest is made: data/, logs/, shots/, saves/, backup_saves/. `start` on a run already begun resumes it from the
-# bridge's newest savestate. CAP counts the run's turns, not this start's, and stops everything when reached.
+# bridge's newest savestate that is whole and was made on this ROM (T-819); a new ROM wants a new folder. CAP counts the run's turns, not this start's, and stops everything when reached.
 # MGBA is mGBA 0.11's binary (0.10 has no --script); VENV has requirements.txt; DAEMONS_MIND=seer is the Tiiny through
 # roverbyteseer's LiteLLM, which costs nothing; tiiny is the same Tiiny asked directly. No other mind starts here (T-818).
 set -uo pipefail
@@ -49,7 +49,7 @@ for f in "$RUN/content.gba" "$RUN/pokefirered.sym" "$RUN/pokefirered.sym.rom.sha
 [[ "$(shasum "$RUN/content.gba" | cut -d' ' -f1)" == "$(cut -d' ' -f1 "$RUN/pokefirered.sym.rom.sha1")" ]] || { echo "pokefirered.sym was made for another ROM (T-770): rerun gbasym.py"; exit 1; }
 w=$(watcher) && kill "$w"   # an old watcher would adopt this start's agent and stop it at the old CAP
 mkdir -p "$RUN"/{logs,data,shots,saves,backup_saves}
-STATE=(); LATEST=$(ls -t "$RUN"/backup_saves/savestate_*.ss0 2>/dev/null | head -1)
+STATE=(); LATEST=$("$VENV/bin/python" "$HERE/firered_bridge/savestate.py" "$RUN/backup_saves" "$RUN/content.gba") || { echo "not started: nothing in $RUN/backup_saves can be resumed from"; exit 1; }   # T-819
 [[ -n "$LATEST" ]] && STATE=(-t "$LATEST") && echo "resuming from $(basename "$LATEST"); the agent's notes are at turn $(turn), up to a minute ahead of it"
 nohup "$MGBA" -C savegamePath="$RUN/saves" -C savestatePath="$RUN/saves" ${STATE[@]+"${STATE[@]}"} \
   --script "$HERE/mgba/scripts/DaemonsBridgeSocketServer.lua" "$RUN/content.gba" > "$RUN/logs/mgba.log" 2>&1 &
