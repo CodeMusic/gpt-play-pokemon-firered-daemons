@@ -3,6 +3,7 @@ const fs = require("fs").promises;
 const fsSync = require("fs");
 const path = require("path");
 const { config } = require("../config");
+const { writeFileWhole } = require("./fileUtils");
 
 const emptyTotals = () => ({
   reasoning_ms: 0,
@@ -138,7 +139,7 @@ async function flush(meta = {}) {
       if (!Array.isArray(existing)) existing = [];
     }
     existing.push(entry);
-    await fs.writeFile(filePath, JSON.stringify(existing, null, 2));
+    await writeFileWhole(filePath, JSON.stringify(existing, null, 2));
 
     if (cumulativeLoaded) {
       accumulateTotals(cumulativeTotals, entry.totals);

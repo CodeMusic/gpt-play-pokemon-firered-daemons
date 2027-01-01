@@ -9,7 +9,7 @@
 #   MGBA=/path/to/patched/sdl/mgba ROM=/scratch/content.gba RUN=/scratch/run tools/headless_run.sh [agent]
 #
 # Without `agent`: emulator and bridge only (nothing is billed). RUN holds logs/, data/ (the harness's gpt_data),
-# shots/ and backup_saves/; a relaunch resumes from the newest savestate the bridge backed up. CAP stops the agent.
+# shots/ and backup_saves/; a relaunch resumes from the newest whole savestate made on this ROM. CAP stops the agent.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd -P)
 : "${MGBA:?the patched SDL mgba binary}"; : "${ROM:?a scratch copy of the ROM, never the users own, copied}"; : "${RUN:?a run directory}"
@@ -29,7 +29,7 @@ if [[ "${SYM_UNCHECKED:-}" != 1 ]]; then
 fi
 mkdir -p "$RUN/logs" "$RUN/data" "$RUN/shots" "$RUN/home" /tmp/xdg; chmod 700 /tmp/xdg
 export LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy XDG_RUNTIME_DIR=/tmp/xdg
-LATEST=$(ls -t "$RUN"/backup_saves/savestate_*.ss0 2>/dev/null | head -1); STATE=()
+STATE=(); LATEST=$(python3 "$HERE/firered_bridge/savestate.py" "$RUN/backup_saves" "$ROM") || { echo "not started: nothing in $RUN/backup_saves can be resumed from"; exit 1; }   # T-819
 [[ -n "$LATEST" ]] && STATE=(-t "$LATEST") && echo "resuming from $(basename "$LATEST")"
 HOME=$RUN/home MGBA_SCRIPT="$LUA" xvfb-run -a -s "-screen 0 640x480x24" "$MGBA" -C audioSync=0 -C videoSync=0 "${STATE[@]}" "$ROM" > "$RUN/logs/mgba.log" 2>&1 &
 echo $! > "$RUN/mgba.pid"
